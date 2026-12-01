@@ -70,7 +70,7 @@
     }
     </script>
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#090d16">
+    <meta name="theme-color" content="#0A1020">
     <link rel="icon" type="image/png" href="/icons/icon-192.png">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <meta name="mobile-web-app-capable" content="yes">
@@ -79,10 +79,30 @@
     <meta name="apple-mobile-web-app-title" content="USTED Nav">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* ── RESET & BASE ─────────────────────── */
+        /* ── DESIGN TOKENS ── */
+        :root {
+            --bg: #0A1020;
+            --surface: #111A33;
+            --surface-2: #16234A;
+            --border: #1F2B4D;
+            --blue: #2F54B8;
+            --blue-soft: #7F9CF0;
+            --gold: #F5B324;
+            --gold-soft: #FFD15C;
+            --text: #F2F5FB;
+            --muted: #B7C1DB;
+            --muted-2: #9AA6C4;
+            --radius: 14px;
+            --radius-sm: 12px;
+            --container: 1120px;
+            --font-heading: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* ── RESET & BASE ── */
         *, *::before, *::after {
             margin: 0;
             padding: 0;
@@ -90,29 +110,9 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        :root {
-            --bg: #0b0d10;
-            --surface: #13161b;
-            --surface-hover: #19202d;
-            --border: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(255, 255, 255, 0.16);
-            --text: #f8fafc;
-            --text-secondary: #cbd5e1;
-            --text-muted: #94a3b8;
-            --accent: #f59e0b;
-            --accent-hover: #fbbf24;
-            --text-on-accent: #0b0d10;
-            --radius-control: 10px;
-            --radius-card: 14px;
-            --radius-pill: 9999px;
-            --max-width: 900px;
-            --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        }
-
         html, body {
             min-height: 100dvh;
-            font-family: var(--font);
+            font-family: var(--font-body);
             background: var(--bg);
             color: var(--text);
             overflow-x: hidden;
@@ -135,275 +135,258 @@
         }
         ul { list-style: none; }
 
-        .app-shell {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            flex-direction: column;
-            min-height: 100dvh;
+        /* ── CENTERED CONTAINER (shared edges everywhere) ── */
+        .container {
+            max-width: var(--container);
             width: 100%;
-            padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
-        }
-
-        /* ── Top Navigation (compact, quiet) ──── */
-        .top-navbar {
-            position: sticky;
-            top: 12px;
-            z-index: 100;
-        }
-
-        .top-navbar-inner {
-            max-width: var(--max-width);
             margin: 0 auto;
-            padding: 0 1.25rem;
+            padding: 0 32px;
+        }
+
+        /* ── HEADER ── */
+        .site-header {
+            padding: 24px 0;
+        }
+        .header-inner {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 56px;
         }
-
         .brand {
             display: flex;
             align-items: center;
-            gap: 0.6rem;
+            gap: 12px;
         }
-
         .brand-mark {
-            width: 30px;
-            height: 30px;
-            border-radius: 7px;
-            border: 1px solid var(--border);
-            object-fit: cover;
+            height: 36px;
+            width: auto;
             display: block;
         }
-
         .brand-name {
+            font-family: var(--font-heading);
             font-weight: 700;
-            font-size: 1rem;
+            font-size: 20px;
             letter-spacing: -0.02em;
             color: var(--text);
         }
-
-        .nav-actions {
+        .nav-links {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 24px;
         }
-
-        .nav-btn {
+        .nav-links a {
+            font-size: 14px;
+            color: var(--muted);
+            font-weight: 500;
+            transition: color 0.15s;
+        }
+        .nav-links a:hover {
+            color: var(--text);
+        }
+        .btn-open-map {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            height: 34px;
-            padding: 0 1rem;
-            border-radius: var(--radius-control);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-            font-size: 0.875rem;
-            font-weight: 500;
-            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
-            cursor: pointer;
+            height: 40px;
+            padding: 0 1.5rem;
+            border-radius: var(--radius-sm);
+            background: var(--gold);
+            color: var(--bg);
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 14px;
+            transition: background-color 0.15s;
+        }
+        .btn-open-map:hover {
+            background: var(--gold-soft);
         }
 
-        .nav-btn:hover {
-            border-color: var(--border-hover);
-            color: var(--text);
+        /* ── HERO GLOW ── */
+        .hero-glow {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 700px;
+            height: 420px;
+            background: radial-gradient(circle at top right, rgba(47, 84, 184, 0.38), transparent 60%);
+            filter: blur(60px);
+            pointer-events: none;
+            z-index: 0;
         }
 
-        .nav-btn-support {
-            border-radius: var(--radius-pill);
-            padding: 0 1.1rem;
-            color: var(--accent);
-            border-color: var(--accent);
-            background: rgba(245, 158, 11, 0.06);
-        }
-
-        .nav-btn-support:hover {
-            color: var(--text-on-accent);
-            border-color: var(--accent-hover);
-            background: var(--accent-hover);
-        }
-
-        .nav-btn-map {
-            color: var(--text-on-accent);
-            background: var(--accent);
-            border-color: var(--accent);
-            font-weight: 600;
-        }
-
-        .nav-btn-map:hover {
-            background: var(--accent-hover);
-            border-color: var(--accent-hover);
-        }
-
-        /* ── Hero ─────────────────────────────── */
-        .hero-viewport {
-            padding: 6vh 1.25rem 2rem;
-            display: flex;
-            flex-direction: column;
-            min-height: 84vh;
-        }
-
-        .hero-inner {
-            max-width: 700px;
+        /* ── HERO ── */
+        .hero {
+            position: relative;
+            z-index: 1;
+            max-width: 760px;
             width: 100%;
+            margin: 0 auto 96px;
+            text-align: center;
+            padding: 40px 0;
         }
-
-        .hero-kicker {
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            margin-bottom: 1rem;
-        }
-
-        .hero-title {
-            font-size: clamp(2rem, 5vw, 3.2rem);
+        .eyebrow {
+            font-family: var(--font-heading);
+            font-size: 13px;
             font-weight: 600;
-            letter-spacing: -0.03em;
-            line-height: 1.1;
-            color: var(--text);
-            margin-bottom: 0.75rem;
-        }
-
-        .hero-title strong {
-            font-weight: 700;
-        }
-
-        .hero-subtitle {
-            font-size: clamp(0.95rem, 2.2vw, 1.05rem);
-            color: var(--text-secondary);
-            max-width: 560px;
-            line-height: 1.6;
-            font-weight: 400;
-            margin: 0 0 1.5rem;
-        }
-
-        /* ── Role filter pills ────────────────── */
-        .role-selector {
-            margin-bottom: 1.25rem;
-        }
-
-        .role-label {
-            font-size: 0.7rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            margin-bottom: 0.5rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gold-soft);
+            margin-bottom: 16px;
             display: block;
         }
-
-        .role-pills {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
-
-        .role-pill {
-            height: 34px;
-            padding: 0 1rem;
-            border-radius: var(--radius-control);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
-        }
-
-        .role-pill:hover {
-            border-color: var(--border-hover);
-            color: var(--text);
-            background: var(--surface-hover);
-        }
-
-        .role-pill.active {
-            color: var(--text-on-accent);
-            background: var(--accent);
-            border-color: var(--accent);
-            font-weight: 600;
-        }
-
-        /* ── Spotlight search ─────────────────── */
-        .search-wrap {
-            margin: 0 0 0.75rem;
-        }
-
-        .search-field {
-            position: relative;
-            display: flex;
-            width: 100%;
-        }
-
-        .search-input {
-            width: 100%;
-            height: 52px;
-            padding: 0 52px 0 44px;
-            border-radius: var(--radius-control);
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text);
-            font-size: 0.95rem;
-            transition: border-color 0.15s;
-        }
-
-        .search-input::placeholder {
-            color: var(--text-muted);
-        }
-
-        .search-input:focus {
-            border-color: var(--accent);
-        }
-
-        .search-icon-left {
-            position: absolute;
-            left: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 20px;
-            height: 20px;
-            color: var(--text-muted);
-            pointer-events: none;
-        }
-
-        .search-submit {
-            position: absolute;
-            right: 6px;
-            top: 50%;
-            transform: translateY(-50%);
-            height: 40px;
-            width: 40px;
-            border-radius: 8px;
-            background: var(--accent);
-            color: var(--text-on-accent);
+        .hero-title {
+            font-family: var(--font-heading);
+            font-size: 60px;
             font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            margin-bottom: 20px;
+        }
+        .hero-title .gold {
+            color: var(--gold);
+        }
+        .hero-desc {
+            font-size: 18px;
+            color: var(--muted);
+            max-width: 560px;
+            margin: 0 auto 40px;
+            font-weight: 400;
+        }
+
+        /* ── PERSONA SEGMENTED TOGGLE ── */
+        .persona {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            max-width: 760px;
+            margin: 0 auto 24px;
+        }
+        .persona-label {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--muted-2);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .segmented-container {
+            display: inline-flex;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+        }
+        .segment-btn {
             display: flex;
             align-items: center;
             justify-content: center;
+            min-height: 44px;
+            padding: 0 1.25rem;
+            border-radius: 8px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 500;
+            font-family: var(--font-body);
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+            white-space: nowrap;
+        }
+        .segment-btn:hover:not(.active) {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .segment-btn.active {
+            background: var(--blue);
+            color: #ffffff;
+        }
+
+        /* ── SEARCH BAR ── */
+        .search-wrap {
+            max-width: 600px;
+            margin: 0 auto 16px;
+            position: relative;
+        }
+        .search-field {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .search-field:focus-within {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(245, 179, 36, 0.35);
+        }
+        .search-icon-left {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 16px;
+            color: var(--muted-2);
+        }
+        .search-icon-left svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .search-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 15px;
+            font-family: var(--font-body);
+            padding: 14px 16px;
+            min-height: 56px;
+        }
+        .search-input::placeholder {
+            color: var(--muted-2);
+        }
+        .search-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: var(--gold);
+            color: var(--bg);
+            margin: 4px;
             cursor: pointer;
             transition: background-color 0.15s;
         }
-
-        .search-submit:hover {
-            background: var(--accent-hover);
+        .search-arrow:hover {
+            background: var(--gold-soft);
         }
-
-        .search-submit svg {
-            width: 16px;
-            height: 16px;
-            fill: currentColor;
+        .search-arrow svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
         /* ── Realtime Search Suggestions Dropdown ── */
         .search-suggestions-palette {
             display: none;
             position: absolute;
-            top: calc(100% + 8px);
+            top: calc(100% + 10px);
             left: 0;
             right: 0;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: var(--radius-card);
+            border-radius: var(--radius);
             box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
             z-index: 100;
             overflow: hidden;
@@ -411,24 +394,23 @@
         .search-suggestions-palette.show {
             display: block;
         }
-
         .suggestions-header {
-            padding: 8px 14px;
+            padding: 10px 16px;
             font-size: 11px;
             font-weight: 700;
             letter-spacing: 0.08em;
-            color: var(--text-muted);
+            color: var(--muted-2);
             border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: space-between;
+            text-transform: uppercase;
         }
-
         .suggestion-item {
             display: flex;
             align-items: center;
             gap: 12px;
-            padding: 10px 14px;
+            padding: 10px 16px;
             text-decoration: none;
             color: var(--text);
             transition: background 0.15s ease;
@@ -438,9 +420,8 @@
             border-bottom: none;
         }
         .suggestion-item:hover, .suggestion-item.highlighted {
-            background: var(--surface-hover);
+            background: rgba(255, 255, 255, 0.03);
         }
-
         .suggestion-icon {
             width: 32px;
             height: 32px;
@@ -451,10 +432,9 @@
             align-items: center;
             justify-content: center;
             font-size: 13px;
-            color: var(--text-secondary);
+            color: var(--muted);
             flex-shrink: 0;
         }
-
         .suggestion-meta {
             flex: 1;
             min-width: 0;
@@ -469,378 +449,358 @@
         }
         .suggestion-sub {
             font-size: 11px;
-            color: var(--text-muted);
+            color: var(--muted-2);
             margin-top: 1px;
         }
-
         .suggestion-pill {
             font-size: 10px;
             font-weight: 700;
             padding: 2px 7px;
             border-radius: 6px;
             background: rgba(255, 255, 255, 0.05);
-            color: var(--text-secondary);
+            color: var(--muted);
             border: 1px solid var(--border);
-            text-transform: none;
         }
 
-        /* ── Quick destination chips ──────────── */
+        /* ── QUICK CHIPS ── */
         .quick-chips {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-top: 0.5rem;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
         }
-
         .quick-chip {
             display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
-            height: 34px;
-            padding: 0 1rem;
-            border-radius: var(--radius-control);
+            gap: 6px;
+            height: 32px;
+            padding: 0 12px;
+            border-radius: 8px;
             border: 1px solid var(--border);
-            color: var(--text-secondary);
-            font-size: 0.85rem;
+            background: var(--surface);
+            color: var(--muted);
+            font-size: 13px;
             font-weight: 500;
             transition: border-color 0.15s, color 0.15s, background-color 0.15s;
             text-decoration: none;
         }
-
         .quick-chip:hover {
-            border-color: var(--border-hover);
+            border-color: var(--border);
             color: var(--text);
-            background: var(--surface-hover);
+            background: rgba(255, 255, 255, 0.03);
         }
-
         .quick-chip i {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            width: 18px;
-            text-align: center;
+            font-size: 12px;
+            color: var(--muted-2);
         }
 
-        /* ── Primary launch actions ───────────── */
-        .btn-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            margin-top: 1.5rem;
-        }
-
+        /* ── LAUNCH BUTTON ── */
         .launch-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.6rem;
-            height: 48px;
-            padding: 0 1.75rem;
-            border-radius: var(--radius-control);
-            background: var(--accent);
-            color: var(--text-on-accent);
-            font-size: 1rem;
-            font-weight: 600;
+            gap: 8px;
+            height: 56px;
+            padding: 0 2rem;
+            border-radius: var(--radius);
+            background: var(--gold);
+            color: var(--bg);
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 16px;
             transition: background-color 0.15s;
-            cursor: pointer;
-            min-width: 250px;
+            margin-top: 8px;
         }
-
         .launch-btn:hover {
-            background: var(--accent-hover);
+            background: var(--gold-soft);
         }
-
-        .launch-btn:active {
-            transform: scale(0.98);
-        }
-
         .launch-btn svg {
-            width: 17px;
-            height: 17px;
+            width: 18px;
+            height: 18px;
             fill: currentColor;
         }
 
-        /* ── Stats strip ──────────────────────── */
-        .stats-strip {
+        /* ── STATS STRIP ── */
+        .stats {
+            max-width: var(--container);
+            width: 100%;
+            margin: 0 auto 96px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px 16px;
             display: flex;
             align-items: center;
-            gap: 1rem;
+            justify-content: space-between;
             flex-wrap: wrap;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-card);
-            padding: 0.85rem 1rem;
-            background: var(--surface);
-            max-width: var(--max-width);
-            margin: 0 auto 2.5rem;
+            gap: 24px;
         }
-
         .stat {
             display: flex;
-            align-items: baseline;
-            gap: 0.3rem;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
         }
-
-        .num {
-            font-family: var(--font-mono);
-            font-size: 1.25rem;
-            font-weight: 600;
-            color: var(--text);
-            line-height: 1.2;
+        .stat .num {
+            font-family: var(--font-heading);
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--gold);
+            line-height: 1.1;
         }
-
-        .label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
+        .stat .label {
+            font-size: 13px;
+            color: var(--muted);
             font-weight: 500;
         }
 
-        .sep {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-
-        /* ── Sections ─────────────────────────── */
+        /* ── SECTIONS ── */
         .section {
-            max-width: var(--max-width);
-            width: 100%;
-            margin: 0 auto 3rem;
-            padding: 0 1.25rem;
-            border-top: 1px solid var(--border);
+            margin-bottom: 96px;
         }
-
         .section-head {
-            margin-bottom: 1rem;
+            text-align: center;
+            max-width: 760px;
+            margin: 0 auto 40px;
         }
-
         .section-eyebrow {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            margin-bottom: 0.4rem;
+            font-family: var(--font-heading);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--gold-soft);
+            margin-bottom: 12px;
             display: block;
         }
-
         .section-title {
-            font-size: clamp(1.35rem, 3vw, 1.75rem);
-            font-weight: 600;
+            font-family: var(--font-heading);
+            font-size: 40px;
+            font-weight: 700;
+            line-height: 1.1;
             letter-spacing: -0.02em;
-            line-height: 1.2;
             color: var(--text);
-            margin-bottom: 0.4rem;
+            margin-bottom: 12px;
         }
-
         .section-sub {
-            font-size: 0.95rem;
-            color: var(--text-secondary);
-        }
-
-        /* ── Capability list (editorial rows) ─── */
-        .capability-list {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 0;
-            border-top: 1px solid var(--border);
-        }
-
-        .capability-list li {
-            padding: 0.95rem 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .capability-list li:last-child {
-            border-bottom: none;
-        }
-
-        .cap-title {
-            font-weight: 600;
-            font-size: 0.95rem;
-            color: var(--text);
-        }
-
-        .capability-list li p {
-            font-size: 0.875rem;
-            color: var(--text-secondary);
-            line-height: 1.55;
+            font-size: 16px;
+            color: var(--muted);
             margin: 0;
+            font-weight: 400;
         }
 
-        /* ── Install / APK row ────────────────── */
-        .install-row {
-            max-width: var(--max-width);
-            margin: 0 auto 3rem;
-            padding: 0 1.25rem;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            flex-wrap: wrap;
+        /* ── FEATURE CARDS ── */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
         }
-
-        .install-label {
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            white-space: nowrap;
-        }
-
-        .install-btn {
-            height: 40px;
-            padding: 0 1.25rem;
-            border-radius: var(--radius-control);
-            border: 1px solid var(--border);
+        .feature-card {
             background: var(--surface);
-            color: var(--text);
-            font-weight: 600;
-            cursor: pointer;
-            transition: border-color 0.15s, background-color 0.15s;
-        }
-
-        .install-btn:hover {
-            border-color: var(--border-hover);
-            background: var(--surface-hover);
-        }
-
-        .install-hint {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-
-        /* ── Footer ───────────────────────────── */
-        .site-footer {
-            margin-top: auto;
-            border-top: 1px solid var(--border);
-            padding: 2.5rem 1.25rem 2rem;
-        }
-
-        .footer-inner {
-            max-width: var(--max-width);
-            margin: 0 auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
             display: flex;
             flex-direction: column;
-            gap: 1.25rem;
+            gap: 14px;
         }
-
-        .footer-brand {
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(127, 156, 240, 0.12);
+            color: var(--blue-soft);
             display: flex;
             align-items: center;
-            gap: 0.6rem;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
         }
-
-        .footer-mark {
-            width: 26px;
-            height: 26px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            object-fit: cover;
-        }
-
-        .footer-name {
-            font-weight: 700;
-            font-size: 0.95rem;
-            letter-spacing: -0.02em;
-            color: var(--text);
-        }
-
-        .footer-nav {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-
-        .footer-nav a {
-            font-size: 0.875rem;
-            color: var(--text-secondary);
-            font-weight: 500;
-            transition: color 0.15s;
-        }
-
-        .footer-nav a:hover {
-            color: var(--text);
-            text-decoration: underline;
-        }
-
-        .builder-note {
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-            line-height: 1.55;
-        }
-
-        .builder-note a {
-            color: var(--accent);
-            text-decoration: underline;
+        .feature-title {
+            font-family: var(--font-heading);
+            font-size: 18px;
             font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+        .feature-desc {
+            font-size: 14px;
+            color: var(--muted);
+            line-height: 1.6;
+            font-weight: 400;
         }
 
-        .builder-note a:hover {
-            color: var(--accent-hover);
-        }
-
-        .footer-bottom {
+        /* ── INSTALL BANNER ── */
+        .install-banner {
+            max-width: var(--container);
+            width: 100%;
+            margin: 0 auto 96px;
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.5rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border);
-            font-size: 0.75rem;
-            color: var(--text-muted);
+            gap: 24px;
         }
-
-        .offline-note {
+        .install-copy {
+            max-width: 520px;
+        }
+        .install-title {
+            font-family: var(--font-heading);
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+        .install-desc {
+            font-size: 15px;
+            color: var(--muted);
+            margin: 0;
+            font-weight: 400;
+        }
+        .install-actions {
             display: flex;
+            gap: 12px;
+        }
+        .install-btn-gold {
+            display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
+            justify-content: center;
+            height: 48px;
+            padding: 0 1.75rem;
+            border-radius: 10px;
+            background: var(--gold);
+            color: var(--bg);
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 15px;
+            transition: background-color 0.15s;
+        }
+        .install-btn-gold:hover {
+            background: var(--gold-soft);
+        }
+        .install-btn-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 48px;
+            padding: 0 1.75rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-family: var(--font-heading);
+            font-weight: 600;
+            font-size: 15px;
+            transition: border-color 0.15s, color 0.15s;
+        }
+        .install-btn-outline:hover {
+            border-color: var(--gold);
+            color: var(--gold);
         }
 
-        .dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--accent);
+        /* ── FOOTER ── */
+        .site-footer {
+            border-top: 1px solid var(--border);
+            padding: 40px 0;
+            margin-top: auto;
+        }
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .builder-note {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.6;
+            max-width: 480px;
+        }
+        .builder-note a {
+            color: var(--gold);
+            font-weight: 600;
+            text-decoration: underline;
+            transition: color 0.15s;
+        }
+        .builder-note a:hover {
+            color: var(--gold-soft);
+        }
+        .footer-links {
+            display: flex;
+            gap: 24px;
+        }
+        .footer-links a {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 500;
+            transition: color 0.15s;
+        }
+        .footer-links a:hover {
+            color: var(--text);
+        }
+        .footer-legal {
+            font-size: 11px;
+            color: var(--muted-2);
+            margin-top: 24px;
         }
 
-        /* ── Responsive ───────────────────────── */
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            .features-grid { grid-template-columns: 1fr; }
+            .stats { flex-direction: column; align-items: flex-start; gap: 16px; }
+            .install-banner { flex-direction: column; align-items: flex-start; padding: 24px; }
+            .install-actions { width: 100%; }
+            .install-actions .install-btn-gold,
+            .install-actions .install-btn-outline { width: 100%; justify-content: center; }
+            .footer-inner { flex-direction: column; align-items: flex-start; gap: 16px; }
+            .footer-links { flex-wrap: wrap; }
+        }
         @media (max-width: 640px) {
-            .top-navbar-inner {
-                padding: 0 0.9rem;
-                height: 50px;
-            }
-            .nav-btn { height: 32px; padding: 0 0.85rem; font-size: 0.8rem; }
-            .nav-btn-support { padding: 0 0.95rem; }
-            .hero-viewport { padding: 5vh 0.9rem 1.5rem; min-height: auto; }
-            .hero-title { font-size: clamp(1.75rem, 10vw, 2.6rem); }
-            .launch-btn, .install-btn {
-                width: 100%;
-                min-width: auto;
-            }
-            .btn-row { flex-direction: column; align-items: stretch; }
-            .install-row { flex-direction: column; align-items: stretch; }
-            .install-row .install-btn { width: 100%; }
-            .stats-strip { padding: 0.75rem 0.9rem; gap: 0.75rem; }
-            .stat { gap: 0.25rem; }
-            .num { font-size: 1.1rem; }
-            .label { font-size: 0.7rem; }
-            .capability-list li { padding: 0.8rem 0; }
-        }
-
-        @media (max-width: 480px) {
-            .nav-actions { gap: 0.35rem; }
-            .nav-btn { padding: 0 0.65rem; font-size: 0.75rem; }
-            .nav-btn-support { padding: 0 0.8rem; }
+            .container { padding: 0 16px; }
+            .site-header { padding: 16px 0; }
+            .nav-links { gap: 16px; }
+            .nav-links a { font-size: 13px; }
+            .btn-open-map { padding: 0 1.1rem; font-size: 13px; height: 36px; }
+            .hero { margin-bottom: 64px; padding: 24px 0; }
+            .hero-title { font-size: 42px; }
+            .hero-desc { font-size: 16px; margin-bottom: 28px; }
+            .segmented-container { width: 100%; }
+            .segment-btn { flex: 1; min-height: 40px; padding: 0 1rem; font-size: 13px; }
+            .search-wrap { margin-bottom: 12px; }
+            .search-input { font-size: 14px; padding: 12px 14px; min-height: 52px; }
+            .search-arrow { width: 44px; height: 44px; margin: 4px; }
+            .quick-chips { gap: 6px; }
+            .quick-chip { height: 30px; padding: 0 10px; font-size: 12px; }
+            .launch-btn { width: 100%; margin-top: 6px; padding: 0 1rem; font-size: 15px; }
+            .section { margin-bottom: 64px; }
+            .section-title { font-size: 30px; }
+            .features-grid { gap: 14px; }
+            .feature-card { padding: 18px; gap: 10px; }
+            .feature-title { font-size: 16px; }
+            .install-banner { margin-bottom: 64px; padding: 22px; }
+            .install-title { font-size: 20px; }
+            .section-head { margin-bottom: 28px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; }
         }
 
-        /* ── Student Feedback Modal ───────────── */
+        /* ── Student Feedback Modal (kept functional) ── */
         .feedback-trigger-btn {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid var(--border);
-            color: var(--text-secondary);
+            color: var(--muted);
             padding: 0.42rem 0.85rem;
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-sm);
             font-size: 0.875rem;
             font-weight: 500;
             cursor: pointer;
@@ -850,11 +810,10 @@
             transition: border-color 0.15s, color 0.15s, background-color 0.15s;
         }
         .feedback-trigger-btn:hover {
-            border-color: var(--border-hover);
+            border-color: var(--border);
             color: var(--text);
-            background: var(--surface-hover);
+            background: rgba(255, 255, 255, 0.08);
         }
-
         .feedback-modal-overlay {
             position: fixed;
             inset: 0;
@@ -877,7 +836,7 @@
         .feedback-modal-card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: var(--radius-card);
+            border-radius: var(--radius);
             width: 100%;
             max-width: 440px;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
@@ -903,11 +862,11 @@
             align-items: center;
             gap: 8px;
         }
-        .feedback-modal-title i { color: var(--accent); }
+        .feedback-modal-title i { color: var(--gold); }
         .feedback-modal-close {
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid var(--border);
-            color: var(--text-muted);
+            color: var(--muted);
             width: 32px;
             height: 32px;
             border-radius: 8px;
@@ -920,14 +879,14 @@
         }
         .feedback-modal-close:hover {
             color: var(--text);
-            border-color: var(--border-hover);
+            border-color: var(--border);
         }
         .feedback-modal-body {
             padding: 16px 18px 20px;
         }
         .feedback-modal-desc {
             font-size: 13px;
-            color: var(--text-secondary);
+            color: var(--muted);
             margin-bottom: 16px;
             line-height: 1.45;
         }
@@ -940,9 +899,9 @@
         .feedback-type-btn {
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid var(--border);
-            color: var(--text-secondary);
+            color: var(--muted);
             padding: 10px 8px;
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-sm);
             font-size: 11px;
             font-weight: 600;
             cursor: pointer;
@@ -955,15 +914,15 @@
         }
         .feedback-type-btn i { font-size: 14px; margin-bottom: 2px; }
         .feedback-type-btn.active {
-            background: rgba(245, 158, 11, 0.1);
-            border-color: var(--accent);
-            color: var(--accent);
+            background: rgba(245, 179, 36, 0.1);
+            border-color: var(--gold);
+            color: var(--gold);
         }
         .feedback-textarea {
             width: 100%;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid var(--border);
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-sm);
             padding: 12px 14px;
             color: var(--text);
             font-size: 13.5px;
@@ -973,12 +932,12 @@
             margin-bottom: 12px;
             transition: border-color 0.15s;
         }
-        .feedback-textarea:focus { border-color: var(--accent); }
+        .feedback-textarea:focus { border-color: var(--gold); }
         .feedback-contact-input {
             width: 100%;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid var(--border);
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-sm);
             padding: 10px 14px;
             color: var(--text);
             font-size: 13px;
@@ -986,14 +945,14 @@
             margin-bottom: 14px;
             transition: border-color 0.15s;
         }
-        .feedback-contact-input:focus { border-color: var(--accent); }
+        .feedback-contact-input:focus { border-color: var(--gold); }
         .feedback-submit-btn {
             width: 100%;
-            background: var(--accent);
-            color: var(--text-on-accent);
+            background: var(--gold);
+            color: var(--bg);
             border: none;
             padding: 13px;
-            border-radius: var(--radius-control);
+            border-radius: var(--radius-sm);
             font-size: 14.5px;
             font-weight: 700;
             font-family: inherit;
@@ -1004,7 +963,7 @@
             gap: 8px;
             transition: background-color 0.15s;
         }
-        .feedback-submit-btn:hover { background: var(--accent-hover); }
+        .feedback-submit-btn:hover { background: var(--gold-soft); }
         .feedback-success-msg {
             display: none;
             text-align: center;
@@ -1023,59 +982,7 @@
         }
         .feedback-success-msg p {
             font-size: 13px;
-            color: var(--text-secondary);
-        }
-
-        /* ── Floating PWA Install Prompt Banner ── */
-        .install-prompt-banner {
-            display: none;
-            position: fixed;
-            bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 2rem);
-            max-width: 420px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 0.85rem 1rem;
-            border-radius: var(--radius-card);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
-            z-index: 1000;
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-        }
-
-        .install-prompt-text {
-            font-size: 12px;
-            color: var(--text-secondary);
-            line-height: 1.35;
-        }
-        .install-prompt-text strong { color: var(--text); }
-
-        .install-action-btn {
-            background: var(--accent);
-            color: var(--text-on-accent);
-            border: none;
-            padding: 0.45rem 0.9rem;
-            border-radius: var(--radius-control);
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: background-color 0.15s;
-        }
-        .install-action-btn:hover { background: var(--accent-hover); }
-
-        @media all and (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
-            .apk-download-btn,
-            #apk-download-btn,
-            #pwa-install-banner,
-            #installPromptBanner {
-                display: none !important;
-            }
+            color: var(--muted);
         }
     </style>
     <!-- Adsterra Popunder (Zone: 31876114) [DISABLED]
@@ -1083,185 +990,185 @@
     -->
 </head>
 <body>
-    <div class="app-shell">
-        <!-- Top Navigation Bar -->
-        <header class="top-navbar">
-            <div class="top-navbar-inner">
+    <div class="container">
+        <!-- Header -->
+        <header class="site-header">
+            <div class="header-inner">
                 <a href="/" class="brand" aria-label="USTED NAV Home">
                     <img src="/logo.png" alt="USTED NAV" class="brand-mark">
                     <span class="brand-name">USTED NAV</span>
                 </a>
-                <div class="nav-actions">
-                    <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="nav-btn nav-btn-support" aria-label="Support USTED NAV">Support ☕</a>
-                    <button class="feedback-trigger-btn" onclick="openStudentFeedbackModal()" aria-label="Give feedback">Feedback</button>
-                    <a href="/map.html" class="nav-btn nav-btn-map" aria-label="Open campus map">Open Map</a>
-                </div>
+                <nav class="nav-links" aria-label="Primary navigation">
+                    <a href="/guide.html">Campus Guide</a>
+                    <a href="/directory/">Directory</a>
+                    <a href="javascript:void(0)" onclick="openStudentFeedbackModal()">Feedback</a>
+                    <a href="/map.html" class="btn-open-map" aria-label="Open campus map">Open Map</a>
+                </nav>
             </div>
         </header>
 
+        <!-- Hero glow -->
+        <div class="hero-glow"></div>
+
         <!-- Hero -->
-        <main>
-            <section class="hero-viewport">
-                <div class="hero-inner">
-                    <span class="hero-kicker">USTED Kumasi &bull; Campus Map</span>
-                    <h1 class="hero-title">Find your way around <strong>USTED Kumasi</strong></h1>
-                    <p class="hero-subtitle">Offline walking directions to lecture rooms, halls, and offices across campus. Search any building or room and follow step-by-step footpaths &mdash; no mobile data needed.</p>
+        <section class="hero">
+            <span class="eyebrow">USTED Kumasi &bull; Campus Map</span>
+            <h1 class="hero-title">Find your way around <span class="gold">USTED</span> Kumasi</h1>
+            <p class="hero-desc">Offline walking directions to lecture rooms, halls and offices. Search any building and follow the footpath step by step. No mobile data needed.</p>
 
-                    <!-- Role-Based Fast Tracks -->
-                    <div class="role-selector">
-                        <span class="role-label">Who are you?</span>
-                        <div class="role-pills" id="rolePillsRow">
-                            <button type="button" class="role-pill active" data-role="all" data-placeholder="Search lecture hall, block, office...">
-                                <i class="fas fa-compass"></i> Explore All
-                            </button>
-                            <button type="button" class="role-pill" data-role="freshman" data-placeholder="Search Hostels, Admin, Auditorium...">
-                                <i class="fas fa-graduation-cap"></i> Freshman
-                            </button>
-                            <button type="button" class="role-pill" data-role="continuing" data-placeholder="Search ROB Block, NLB, NFB...">
-                                <i class="fas fa-user-graduate"></i> Continuing Student
-                            </button>
-                            <button type="button" class="role-pill" data-role="visitor" data-placeholder="Search Visitor parking, Admin, Main Gate...">
-                                <i class="fas fa-car"></i> Visitor / Parent
-                            </button>
-                        </div>
+            <!-- Persona segmented toggle -->
+            <div class="persona">
+                <span class="persona-label">Who are you?</span>
+                <div class="segmented-container" id="segmentedContainer">
+                    <button type="button" class="segment-btn active" data-role="all" data-placeholder="Search lecture hall, block, office...">Explore all</button>
+                    <button type="button" class="segment-btn" data-role="freshman" data-placeholder="Search Hostels, Admin, Auditorium...">Freshman</button>
+                    <button type="button" class="segment-btn" data-role="continuing" data-placeholder="Search ROB Block, NLB, NFB...">Continuing</button>
+                    <button type="button" class="segment-btn" data-role="visitor" data-placeholder="Search Visitor parking, Admin, Main Gate...">Visitor</button>
+                </div>
+            </div>
+
+            <!-- Spotlight search -->
+            <div class="search-wrap" id="searchContainer">
+                <form action="map.html" method="GET" class="search-field" id="landingSearchForm">
+                    <span class="search-icon-left">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        name="q"
+                        id="landingQuickSearch"
+                        placeholder="Search lecture hall, block, office..."
+                        autocomplete="off"
+                        class="search-input"
+                        aria-label="Search campus location or hall"
+                    >
+                    <button type="submit" class="search-arrow" aria-label="Launch search">
+                        <svg viewBox="0 0 24 24">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
+                    </button>
+                </form>
+
+                <!-- Realtime Suggestions Palette -->
+                <div class="search-suggestions-palette" id="searchSuggestions">
+                    <div class="suggestions-header">
+                        <span>Popular Campus Destinations</span>
+                        <span style="font-size:10px;color:var(--muted-2);"><kbd style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;border:1px solid var(--border);">Enter</kbd> to launch</span>
                     </div>
-
-                    <!-- Spotlight Quick Search -->
-                    <div class="search-wrap" id="searchContainer">
-                        <form action="map.html" method="GET" class="search-field" id="landingSearchForm">
-                            <span class="search-icon-left">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle>
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                            </span>
-                            <input
-                                type="text"
-                                name="q"
-                                id="landingQuickSearch"
-                                placeholder="Search lecture hall, block, office..."
-                                autocomplete="off"
-                                class="search-input"
-                                aria-label="Search campus location or hall"
-                            >
-                            <button type="submit" class="search-submit" aria-label="Launch search">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                                    <polyline points="12 5 19 12 12 19"></polyline>
-                                </svg>
-                            </button>
-                        </form>
-
-                        <!-- Realtime Suggestions Palette -->
-                        <div class="search-suggestions-palette" id="searchSuggestions">
-                            <div class="suggestions-header">
-                                <span>Popular Campus Destinations</span>
-                                <span style="font-size:10px;color:var(--text-muted);"><kbd style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;border:1px solid var(--border);">Enter</kbd> to launch</span>
-                            </div>
-                            <div id="suggestionsList">
-                                <!-- Populated by JavaScript -->
-                            </div>
-                        </div>
-
-                        <div class="quick-chips" id="quickChipsRow">
-                            <a href="map.html?q=Lecture%20Hall" class="quick-chip"><i class="fas fa-graduation-cap"></i> Lecture Halls</a>
-                            <a href="map.html?q=Hall" class="quick-chip"><i class="fas fa-hotel"></i> Halls &amp; Hostels</a>
-                            <a href="map.html?q=Library" class="quick-chip"><i class="fas fa-book"></i> Main Library</a>
-                            <a href="map.html?q=ROB" class="quick-chip"><i class="fas fa-building-columns"></i> ROB Block</a>
-                            <a href="map.html?q=Canteen" class="quick-chip"><i class="fas fa-utensils"></i> Food &amp; Canteens</a>
-                            <a href="map.html?q=Clinic" class="quick-chip"><i class="fas fa-notes-medical"></i> Clinic</a>
-                            <a href="map.html?q=ATM" class="quick-chip"><i class="fas fa-money-bill-wave"></i> ATMs</a>
-                        </div>
-                    </div>
-
-                    <!-- Primary Launch Action -->
-                    <div class="btn-row">
-                        <a href="/map.html" class="launch-btn">
-                            <svg style="width:17px;height:17px;" viewBox="0 0 24 24">
-                                <path fill="currentColor" d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
-                            </svg>
-                            Launch Campus Map
-                        </a>
+                    <div id="suggestionsList">
+                        <!-- Populated by JavaScript -->
                     </div>
                 </div>
-            </section>
+            </div>
 
-            <!-- Campus stats strip -->
-            <section class="stats-strip" aria-label="Campus coverage statistics">
-                <span class="stat"><span class="num">47</span><span class="label">Buildings</span></span>
-                <span class="sep">&middot;</span>
-                <span class="stat"><span class="num">96</span><span class="label">Rooms &amp; Offices</span></span>
-                <span class="sep">&middot;</span>
-                <span class="stat"><span class="num">100%</span><span class="label">Offline</span></span>
-                <span class="sep">&middot;</span>
-                <span class="stat"><span class="num">&lt;1s</span><span class="label">Routing</span></span>
-            </section>
+            <!-- Quick destination chips -->
+            <div class="quick-chips" id="quickChipsRow">
+                <a href="map.html?q=Lecture%20Hall" class="quick-chip"><i class="fas fa-graduation-cap"></i> Lecture halls</a>
+                <a href="map.html?q=Hall" class="quick-chip"><i class="fas fa-hotel"></i> Halls &amp; hostels</a>
+                <a href="map.html?q=Library" class="quick-chip"><i class="fas fa-book"></i> Library</a>
+                <a href="map.html?q=ROB" class="quick-chip"><i class="fas fa-building-columns"></i> ROB Block</a>
+                <a href="map.html?q=Canteen" class="quick-chip"><i class="fas fa-utensils"></i> Canteens</a>
+                <a href="map.html?q=Clinic" class="quick-chip"><i class="fas fa-notes-medical"></i> Clinic</a>
+                <a href="map.html?q=ATM" class="quick-chip"><i class="fas fa-money-bill-wave"></i> ATMs</a>
+            </div>
 
-            <!-- Capabilities (editorial list) -->
-            <section class="section" aria-labelledby="features-title">
-                <div class="section-head">
-                    <span class="section-eyebrow">What the map does</span>
-                    <h2 class="section-title" id="features-title">Built for walking on campus</h2>
-                    <p class="section-sub">No internet needed. Find any hall, room, or office with clear walking steps.</p>
+            <!-- Primary Launch Action -->
+            <a href="/map.html" class="launch-btn">
+                <svg style="width:18px;height:18px;" viewBox="0 0 24 24">
+                    <path fill="currentColor" d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+                </svg>
+                Launch campus map
+            </a>
+        </section>
+
+        <!-- Stats strip -->
+        <section class="stats" aria-label="Campus coverage statistics">
+            <div class="stat">
+                <span class="num">47</span>
+                <span class="label">Buildings</span>
+            </div>
+            <div class="stat">
+                <span class="num">96</span>
+                <span class="label">Rooms &amp; offices</span>
+            </div>
+            <div class="stat">
+                <span class="num">100%</span>
+                <span class="label">Works offline</span>
+            </div>
+            <div class="stat">
+                <span class="num">&lt;1s</span>
+                <span class="label">Routing</span>
+            </div>
+        </section>
+
+        <!-- Features section -->
+        <section class="section">
+            <div class="section-head">
+                <span class="section-eyebrow">What the map does</span>
+                <h2 class="section-title">Built for walking on campus</h2>
+                <p class="section-sub">No internet needed. Find any hall, room or office with clear walking steps.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-cloud-arrow-down"></i></div>
+                    <div class="feature-title">Offline-first map</div>
+                    <div class="feature-desc">The full campus map and routing graph load once and run entirely on your device.</div>
                 </div>
-                <ul class="capability-list">
-                    <li>
-                        <span class="cap-title">Offline-First Map</span>
-                        <p>The full campus map and routing graph load once and run entirely on your device &mdash; no mobile data needed while you're on campus.</p>
-                    </li>
-                    <li>
-                        <span class="cap-title">Step-by-Step Footpaths</span>
-                        <p>Turn-by-turn walking directions with landmarks, entrances, and your estimated walking time.</p>
-                    </li>
-                    <li>
-                        <span class="cap-title">Stair-Free Access</span>
-                        <p>Accessibility-aware routes that avoid stairs when you're carrying bags or need a step-free path.</p>
-                    </li>
-                    <li>
-                        <span class="cap-title">Staff &amp; Room Directory</span>
-                        <p>Search lecturer names, departments, and offices to see the exact building, floor, and room.</p>
-                    </li>
-                </ul>
-            </section>
-
-            <!-- PWA install / Android APK download row -->
-            <div class="install-row">
-                <span class="install-label">Install USTED NAV</span>
-                <a href="/download/ustednav.apk" download="ustednav.apk" id="apk-download-btn" class="install-btn">Download Android APK</a>
-                <span class="install-hint">Works offline once installed.</span>
-            </div>
-        </main>
-
-        <!-- Footer -->
-        <footer class="site-footer">
-            <div class="footer-inner">
-                <div class="footer-brand">
-                    <img src="/logo.png" alt="" class="footer-mark">
-                    <span class="footer-name">USTED NAV</span>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-route"></i></div>
+                    <div class="feature-title">Step-by-step footpaths</div>
+                    <div class="feature-desc">Turn-by-turn directions with landmarks, entrances and your estimated walking time.</div>
                 </div>
-                <nav class="footer-nav" aria-label="Footer Navigation">
-                    <a href="/map.html">Open Map</a>
-                    <a href="/about.html">About</a>
-                    <a href="/guide.html">Campus Guide</a>
-                    <a href="/directory/">Campus Directory</a>
-                    <a href="/privacy/">Privacy Policy</a>
-                    <a href="javascript:void(0)" onclick="openStudentFeedbackModal()">Give Feedback</a>
-                    <a href="/download/ustednav.apk" download="ustednav.apk">Download Android APK</a>
-                </nav>
-                <p class="builder-note">Built solo at USTED. Keep the map free &amp; domain alive &rarr; <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer">Support ☕</a></p>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-universal-access"></i></div>
+                    <div class="feature-title">Stair-free access</div>
+                    <div class="feature-desc">Accessibility-aware routes that avoid stairs when you carry bags or need a step-free path.</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-users-viewfinder"></i></div>
+                    <div class="feature-title">Staff &amp; room directory</div>
+                    <div class="feature-desc">Search lecturer names, departments and offices to see the exact building, floor and room.</div>
+                </div>
             </div>
-            <div class="footer-bottom">
-                <span>&copy; 2026 KINGENIOUS. USTED Kumasi Campus Navigation.</span>
-                <span class="offline-note"><span class="dot"></span> Works offline</span>
+        </section>
+
+        <!-- Install banner -->
+        <section class="install-banner" aria-label="Install USTED NAV">
+            <div class="install-copy">
+                <h3 class="install-title">Install USTED NAV</h3>
+                <p class="install-desc">Add it to your phone once. It works offline from then on.</p>
             </div>
-        </footer>
+            <div class="install-actions">
+                <a href="#" id="installWebAppBtn" class="install-btn-gold">Install web app</a>
+                <a href="/download/ustednav.apk" download="ustednav.apk" class="install-btn-outline">Download Android APK</a>
+            </div>
+        </section>
     </div>
 
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-inner">
+                <p class="builder-note">Built solo at USTED. Keep the map free and the domain alive. <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer">Support</a></p>
+                <nav class="footer-links" aria-label="Footer Navigation">
+                    <a href="/about.html">About</a>
+                    <a href="/privacy/">Privacy Policy</a>
+                    <a href="javascript:void(0)" onclick="openStudentFeedbackModal()">Give Feedback</a>
+                </nav>
+            </div>
+            <div class="footer-legal">&copy; 2026 KINGENIOUS. USTED Kumasi Campus Navigation.</div>
+        </div>
+    </footer>
+
     <!-- Floating PWA Install Prompt Banner -->
-    <div id="pwa-install-banner" class="install-prompt-banner">
+    <div id="pwa-install-banner" class="install-prompt-banner" style="display:none;">
         <div class="install-prompt-text">
             <strong>Install USTED NAV</strong>
-            <p class="pwa-banner-text" style="font-size:11px;color:var(--text-muted);margin:2px 0 0 0;">Add to home screen for 1-tap offline map launch.</p>
+            <p class="pwa-banner-text" style="font-size:11px;color:var(--muted);margin:2px 0 0 0;">Add to home screen for 1-tap offline map launch.</p>
         </div>
         <button id="bannerInstallBtn" class="install-action-btn">Install App</button>
     </div>
@@ -1330,7 +1237,6 @@
 
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js').then(reg => {
-                    // Check for background worker update on every page load
                     reg.update();
                 }).catch(err => console.log('SW registration failed:', err));
             });
@@ -1341,18 +1247,16 @@
         const isAndroid = /android/i.test(ua);
         const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
 
-        const apkBtn = document.getElementById('apk-download-btn'); // Target the "Download Android App" element
-        const pwaBanner = document.getElementById('pwa-install-banner') || document.getElementById('installPromptBanner'); // Target the bottom "Install USTED NAV" banner
+        const apkBtn = document.querySelector('a[download="ustednav.apk"]');
+        const pwaBanner = document.getElementById('pwa-install-banner');
         const bannerBtn = document.getElementById('bannerInstallBtn');
 
-        // Check if opened inside standalone PWA / TWA / Android app wrapper
         const isStandalone =
             window.matchMedia('(display-mode: standalone)').matches ||
             window.matchMedia('(display-mode: fullscreen)').matches ||
             window.matchMedia('(display-mode: minimal-ui)').matches ||
             window.navigator.standalone === true;
 
-        // Check if opened via Android mobile app (TWA / WebView / Custom intent / Referrer)
         const isAndroidApp =
             (document.referrer && document.referrer.includes('android-app://')) ||
             /[?&](source|mode|from|platform)=(app|twa|android|pwa)/i.test(window.location.search) ||
@@ -1367,31 +1271,26 @@
             if (pwaBanner) pwaBanner.style.display = 'none';
         }
 
-        // If currently opened via Android mobile app, or launched standalone, or previously installed
         if (isStandalone || isAndroidApp || isPreviouslyInstalled) {
             localStorage.setItem('ustednav_app_installed', 'true');
             hideAllInstallPrompts();
         } else if (isAndroid) {
-            // Check if related Android app is already installed on the phone via Chrome getInstalledRelatedApps API
             if ('getInstalledRelatedApps' in navigator) {
                 navigator.getInstalledRelatedApps().then(relatedApps => {
                     if (relatedApps && relatedApps.length > 0) {
-                        // App is installed on this phone!
                         localStorage.setItem('ustednav_app_installed', 'true');
                         hideAllInstallPrompts();
                     } else {
-                        // Not installed: show APK download button
-                        if (apkBtn) apkBtn.style.display = 'flex';
+                        if (apkBtn) apkBtn.style.display = 'inline-flex';
                     }
                 }).catch(() => {
-                    if (apkBtn) apkBtn.style.display = 'flex';
+                    if (apkBtn) apkBtn.style.display = 'inline-flex';
                 });
             } else {
-                if (apkBtn) apkBtn.style.display = 'flex';
+                if (apkBtn) apkBtn.style.display = 'inline-flex';
             }
             if (pwaBanner) pwaBanner.style.display = 'none';
         } else if (isIOS) {
-            // iOS: Hide the APK button (incompatible), display iOS-friendly PWA instructions
             if (apkBtn) apkBtn.style.display = 'none';
             if (pwaBanner && !isStandalone) {
                 pwaBanner.style.display = 'flex';
@@ -1400,11 +1299,10 @@
                     subtitle.textContent = "Tap Share &rarr; and select 'Add to Home Screen'";
                 }
                 const installBtn = pwaBanner.querySelector('button');
-                if (installBtn) installBtn.style.display = 'none'; // iOS does not support programmatic beforeinstallprompt
+                if (installBtn) installBtn.style.display = 'none';
             }
         } else {
-            // Desktop: Keep APK button visible for sideloaders or desktop testers
-            if (apkBtn) apkBtn.style.display = 'flex';
+            if (apkBtn) apkBtn.style.display = 'inline-flex';
         }
 
         if (apkBtn) {
@@ -1433,7 +1331,6 @@
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 deferredPrompt = e;
-                // Keep the bottom sticky banner hidden on index.html by default to preserve clean card/footer
                 if (pwaBanner) pwaBanner.style.display = 'none';
             });
 
@@ -1449,20 +1346,20 @@
             if (bannerBtn) bannerBtn.addEventListener('click', triggerPrompt);
         }
 
-        // --- 4. CAMPUS SEARCH & QUICK ACTIONS ENGINE ---
+        // --- 3. CAMPUS SEARCH & QUICK ACTIONS ENGINE ---
         (function initUstedNavEngine() {
-            // A. Role-Based Quick Profile Selector
-            const roleButtons = document.querySelectorAll('.role-pill');
+            // A. Segmented persona toggle
+            const segmentButtons = document.querySelectorAll('.segment-btn');
             const searchInput = document.getElementById('landingQuickSearch');
             const quickChipsRow = document.getElementById('quickChipsRow');
 
             const roleChipsData = {
                 all: [
-                    { label: "Lecture Halls", query: "Lecture Hall", icon: "fa-graduation-cap" },
-                    { label: "Halls & Hostels", query: "Hall", icon: "fa-hotel" },
-                    { label: "Main Library", query: "Library", icon: "fa-book" },
+                    { label: "Lecture halls", query: "Lecture Hall", icon: "fa-graduation-cap" },
+                    { label: "Halls & hostels", query: "Hall", icon: "fa-hotel" },
+                    { label: "Library", query: "Library", icon: "fa-book" },
                     { label: "ROB Block", query: "ROB", icon: "fa-building-columns" },
-                    { label: "Food & Canteens", query: "Canteen", icon: "fa-utensils" },
+                    { label: "Canteens", query: "Canteen", icon: "fa-utensils" },
                     { label: "Clinic", query: "Clinic", icon: "fa-notes-medical" },
                     { label: "ATMs", query: "ATM", icon: "fa-money-bill-wave" }
                 ],
@@ -1499,9 +1396,9 @@
                 `).join('');
             }
 
-            roleButtons.forEach(btn => {
+            segmentButtons.forEach(btn => {
                 btn.addEventListener('click', () => {
-                    roleButtons.forEach(b => b.classList.remove('active'));
+                    segmentButtons.forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
                     const role = btn.dataset.role || 'all';
                     const placeholder = btn.dataset.placeholder;
@@ -1541,8 +1438,8 @@
 
                 if (matches.length === 0) {
                     suggestionsList.innerHTML = `
-                        <div style="padding:14px;font-size:12px;color:var(--text-muted);text-align:center;">
-                            Press <strong style="color:var(--accent);">Enter</strong> to search the map for "${filterText}"
+                        <div style="padding:14px;font-size:12px;color:var(--muted);text-align:center;">
+                            Press <strong style="color:var(--gold);">Enter</strong> to search the map for "${filterText}"
                         </div>
                     `;
                     return;
@@ -1573,7 +1470,6 @@
                     suggestionsPalette.classList.add('show');
                 });
 
-                // Close suggestions when clicking outside
                 document.addEventListener('click', (e) => {
                     const searchContainer = document.getElementById('searchContainer');
                     if (searchContainer && !searchContainer.contains(e.target)) {
@@ -1581,7 +1477,6 @@
                     }
                 });
 
-                // ESC key closes
                 searchInput.addEventListener('keydown', (e) => {
                     if (e.key === 'Escape') {
                         suggestionsPalette.classList.remove('show');
@@ -1591,7 +1486,7 @@
             }
         })();
 
-        // --- 5. STUDENT FEEDBACK & REQUEST SYSTEM ---
+        // --- 4. STUDENT FEEDBACK & REQUEST SYSTEM ---
         let selectedFeedbackType = 'add_place';
 
         window.openStudentFeedbackModal = function() {
@@ -1641,7 +1536,6 @@
                 submitted_at: new Date().toISOString()
             };
 
-            // 1. Send to Google Analytics (GA4)
             if (typeof gtag === 'function') {
                 gtag('event', 'student_feedback', {
                     feedback_type: selectedFeedbackType,
@@ -1650,12 +1544,10 @@
                 });
             }
 
-            // 2. Send via CampusOS Telemetry into Supabase for /admin
             if (window.CampusTelemetry && typeof window.CampusTelemetry.track === 'function') {
                 window.CampusTelemetry.track('student_feedback', feedbackData);
             }
 
-            // 3. UI Transition to Thank You state
             const formContent = document.getElementById('feedbackFormContent');
             const successMsg = document.getElementById('feedbackSuccessMsg');
             if (formContent) formContent.style.display = 'none';
@@ -1669,7 +1561,6 @@
             }, 2400);
         };
 
-        // Close on clicking modal backdrop or Escape key
         document.addEventListener('click', (e) => {
             const modal = document.getElementById('studentFeedbackModal');
             if (modal && e.target === modal) {
