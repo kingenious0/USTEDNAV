@@ -10,7 +10,7 @@
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="USTED NAV | USTED Kumasi Campus">
     <meta property="og:title" content="USTED Kumasi Campus Orientation &amp; Survival Guide — USTEDNav">
-    <meta property="og:description" content="Orientation, Key Landmarks & Academic Navigation Tips for students and visitors of USTED Kumasi.">
+    <meta property="og:description" content="Orientation, Key Landmarks &amp; Academic Navigation Tips for students and visitors of USTED Kumasi.">
     <meta property="og:url" content="https://www.ustednav.app/guide.html">
     <meta property="og:image" content="https://www.ustednav.app/icons/icon-512.png">
     <meta name="twitter:card" content="summary_large_image">
@@ -19,13 +19,12 @@
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google AdSense Verification Publisher Tag Slot -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1958377156757358" crossorigin="anonymous"></script>
     <!-- Adsterra Native Banner Script -->
     <script async="async" data-cfasync="false" src="https://bauval.org/21/d4e68266dae7182fec784e124a7c3c5d"></script>
-
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-31FQCEXNWK"></script>
     <script>
@@ -37,23 +36,28 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <style>
         :root {
-            --bg: #090d16;
-            --surface: #0f1524;
-            --surface2: #131b2e;
-            --border: #1e293b;
-            --border-highlight: rgba(99, 102, 241, 0.25);
-            --text: #e2e8f0;
-            --muted: #94a3b8;
+            --bg: #0b0d10;
+            --surface: #13161b;
+            --surface-hover: #19202d;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.16);
+            --text: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
             --accent: #f59e0b;
-            --accent-glow: rgba(245, 158, 11, 0.2);
-            --primary: #6366f1;
-            --primary-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            --accent-hover: #fbbf24;
+            --text-on-accent: #0b0d10;
+            --radius-control: 10px;
+            --radius-card: 14px;
+            --radius-pill: 9999px;
+            --max-width: 860px;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background: var(--bg);
             color: var(--text);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: var(--font);
             line-height: 1.7;
             -webkit-font-smoothing: antialiased;
             min-height: 100vh;
@@ -62,28 +66,15 @@
             position: relative;
             overflow-x: hidden;
         }
-        .ambient-glow {
-            position: fixed;
-            top: -120px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 700px;
-            height: 380px;
-            background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(245, 158, 11, 0.08) 50%, transparent 70%);
-            filter: blur(60px);
-            pointer-events: none;
-            z-index: 0;
-        }
-        a { color: #a5b4fc; text-decoration: none; transition: color 0.2s; }
-        a:hover { color: #c7d2fe; text-decoration: underline; }
-        .wrap { max-width: 860px; width: 100%; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
-        
-        /* Top Navigation Bar */
+        a { color: var(--text-secondary); text-decoration: none; transition: color 0.15s; }
+        a:hover { color: var(--text); text-decoration: underline; }
+        .wrap { max-width: var(--max-width); width: 100%; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+        .app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+
+        /* Top Navigation */
         .top {
             border-bottom: 1px solid var(--border);
             background: rgba(9, 13, 22, 0.88);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
             position: sticky;
             top: 0;
             z-index: 50;
@@ -92,483 +83,400 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 64px;
+            height: 56px;
         }
         .brand-link {
             display: flex;
             align-items: center;
             gap: 10px;
-            color: #fff;
+            color: var(--text);
             text-decoration: none;
-            font-weight: 800;
-            font-size: 16px;
+            font-weight: 700;
+            font-size: 1rem;
             letter-spacing: -0.02em;
         }
-        .brand-link:hover { text-decoration: none; }
         .brand-logo {
-            width: 32px;
-            height: 32px;
-            border-radius: 9px;
-            border: 1px solid rgba(245, 158, 11, 0.4);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
             object-fit: cover;
         }
-        .brand-link span { color: var(--accent); }
         .top-nav-links {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 0.5rem;
         }
-        .top-nav-links a.active {
-            color: #fbbf24;
-            font-weight: 600;
-        }
-        .map-btn {
-            background: var(--primary-gradient);
-            color: #090d16;
-            padding: 8px 18px;
-            border-radius: 9999px;
-            font-size: 13px;
-            font-weight: 700;
+        .nav-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .map-btn:hover {
-            color: #090d16;
+            justify-content: center;
+            height: 34px;
+            padding: 0 1rem;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+            cursor: pointer;
             text-decoration: none;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
         }
+        .nav-btn:hover { border-color: var(--border-hover); color: var(--text); }
+        .nav-btn-support {
+            border-radius: var(--radius-pill);
+            padding: 0 1.1rem;
+            color: var(--accent);
+            border-color: var(--accent);
+            background: rgba(245, 158, 11, 0.06);
+        }
+        .nav-btn-support:hover { color: var(--text-on-accent); border-color: var(--accent-hover); background: var(--accent-hover); }
+        .nav-btn-map {
+            color: var(--text-on-accent);
+            background: var(--accent);
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+        .nav-btn-map:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-        /* Hero Header */
-        .crumbs { font-size: 12.5px; color: var(--muted); padding: 24px 0 0; }
-        .crumbs a { color: var(--muted); }
-        .crumbs a:hover { color: #a5b4fc; }
-        
+        /* Header */
+        .crumbs { font-size: 0.8rem; color: var(--text-muted); padding: 20px 0 0; }
+        .crumbs a { color: var(--text-muted); }
+        .crumbs a:hover { color: var(--text); }
+
         .header-title-section {
-            margin: 20px 0 32px;
-            padding-bottom: 24px;
+            margin: 16px 0 20px;
+            padding-bottom: 20px;
             border-bottom: 1px solid var(--border);
         }
         .hero-badge {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 11px;
+            font-size: 0.7rem;
             font-weight: 700;
-            text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: #38bdf8;
-            background: rgba(14, 165, 233, 0.12);
-            border: 1px solid rgba(14, 165, 233, 0.28);
-            padding: 4px 12px;
-            border-radius: 9999px;
-            margin-bottom: 12px;
-        }
-        h1 {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-            font-size: clamp(28px, 5.5vw, 42px);
-            font-weight: 800;
-            line-height: 1.15;
-            letter-spacing: -0.03em;
-            color: #ffffff;
+            color: var(--text-muted);
             margin-bottom: 10px;
         }
+        h1 {
+            font-size: clamp(26px, 5.5vw, 36px);
+            font-weight: 600;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
         .sub {
-            color: var(--muted);
-            font-size: 16px;
+            color: var(--text-secondary);
+            font-size: 15px;
             font-weight: 400;
-            max-width: 680px;
+            max-width: 640px;
         }
 
-        /* Guide Quick Navigation Index */
+        /* Table of contents */
         .toc-card {
-            background: var(--surface2);
+            background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 16px;
+            border-radius: var(--radius-card);
             padding: 18px 22px;
-            margin-bottom: 32px;
+            margin-bottom: 26px;
         }
         .toc-title {
-            font-size: 13px;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--muted);
+            font-size: 0.75rem;
             font-weight: 700;
-            margin-bottom: 12px;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 10px;
             display: flex;
             align-items: center;
             gap: 8px;
         }
         .toc-list {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 8px 16px;
+            grid-template-columns: 1fr;
+            gap: 6px;
             list-style: none;
         }
         .toc-list a {
-            color: #cbd5e1;
+            color: var(--text-secondary);
             font-size: 13.5px;
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
         }
-        .toc-list a:hover {
-            color: #fbbf24;
-            text-decoration: none;
+        .toc-list a:last-child { border-bottom: none; }
+        .toc-list a:hover { color: var(--text); }
+
+        @media (min-width: 640px) {
+            .toc-list { grid-template-columns: repeat(2, 1fr); column-gap: 16px; row-gap: 6px; }
+            .toc-list a { border-bottom: none; padding: 4px 0; }
         }
 
-        /* Article Sections & Cards */
+        /* Article sections */
         article.guide-content {
             display: flex;
             flex-direction: column;
-            gap: 24px;
-            margin-bottom: 36px;
+            gap: 16px;
+            margin-bottom: 26px;
         }
         .guide-section {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 18px;
-            padding: 28px;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
-            transition: border-color 0.2s ease;
-        }
-        .guide-section:hover {
-            border-color: var(--border-highlight);
+            border-radius: var(--radius-card);
+            padding: 22px;
         }
         .section-header {
             display: flex;
             align-items: center;
-            gap: 14px;
-            margin-bottom: 14px;
+            gap: 10px;
+            margin-bottom: 12px;
         }
         .section-num {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: rgba(99, 102, 241, 0.15);
-            border: 1px solid rgba(99, 102, 241, 0.3);
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #a5b4fc;
-            font-weight: 800;
-            font-size: 16px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.85rem;
             flex-shrink: 0;
         }
         h2 {
-            font-size: 21px;
-            font-weight: 700;
-            color: #ffffff;
-            letter-spacing: -0.02em;
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.01em;
             margin: 0;
         }
         p {
-            color: #cbd5e1;
-            font-size: 15px;
-            margin-bottom: 14px;
+            color: var(--text-secondary);
+            font-size: 14.5px;
+            margin-bottom: 12px;
             line-height: 1.75;
         }
         p:last-child { margin-bottom: 0; }
 
         .tip-callout {
-            background: rgba(245, 158, 11, 0.08);
+            background: rgba(255, 255, 255, 0.03);
             border-left: 3px solid var(--accent);
-            padding: 12px 16px;
-            border-radius: 0 10px 10px 0;
-            margin-top: 14px;
+            padding: 10px 14px;
+            border-radius: 0 var(--radius-control) var(--radius-control) 0;
+            margin-top: 10px;
             font-size: 13.5px;
-            color: #fef3c7;
+            color: var(--text-secondary);
         }
-        .tip-callout strong {
-            color: #fbbf24;
-        }
+        .tip-callout strong { color: var(--text); }
 
-        /* Interactive Map Callout banner */
+        /* Map callout (simple row, no gradient) */
         .map-cta-card {
-            background: linear-gradient(135deg, #1e1b4b 0%, #0f1524 100%);
-            border: 1px solid #4338ca;
-            border-radius: 18px;
-            padding: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-card);
+            padding: 18px 22px;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 10px;
             margin-top: 10px;
         }
         .map-cta-card h3 {
-            font-size: 18px;
-            color: #fff;
-            margin-bottom: 4px;
-            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text);
+            margin: 0;
+            font-weight: 600;
         }
         .map-cta-card p {
-            color: #c7d2fe;
-            font-size: 14px;
+            color: var(--text-secondary);
+            font-size: 13.5px;
             margin: 0;
+            line-height: 1.5;
         }
 
         /* Footer */
         footer {
             border-top: 1px solid var(--border);
             margin-top: auto;
-            padding: 36px 0 44px;
-            color: var(--muted);
+            padding: 26px 0 34px;
+            color: var(--text-muted);
             font-size: 13px;
             background: rgba(9, 13, 22, 0.6);
+        }
+        .footer-wrap {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
         }
         .footer-nav {
             display: flex;
             flex-wrap: wrap;
-            gap: 18px;
-            margin-bottom: 14px;
+            gap: 1rem;
+            margin-bottom: 6px;
         }
         .footer-nav a {
-            color: #94a3b8;
+            color: var(--text-secondary);
             font-size: 13.5px;
             font-weight: 500;
         }
-        .footer-nav a:hover { color: #f8fafc; text-decoration: underline; }
-        .legal { font-size: 12px; color: #64748b; line-height: 1.6; }
-
-        /* Themed Community Sponsor Section */
-        .page-sponsor-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            padding: 18px 22px;
-            margin-top: 24px;
-            margin-bottom: 24px;
-            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            overflow: hidden;
+        .footer-nav a:hover { color: var(--text); text-decoration: underline; }
+        .builder-note {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
         }
-        .page-sponsor-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            padding-bottom: 10px;
+        .builder-note a {
+            color: var(--accent);
+            text-decoration: underline;
+            font-weight: 600;
         }
-        .page-sponsor-badge {
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #fbbf24;
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.25);
-            padding: 2px 9px;
-            border-radius: 9999px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .page-sponsor-note {
-            font-size: 11.5px;
-            color: var(--muted);
-            font-weight: 500;
-        }
-        .page-sponsor-body {
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            border-radius: 12px;
-            background: rgba(2, 6, 23, 0.4);
-            padding: 6px;
-            box-sizing: border-box;
-            overflow: hidden;
-        }
-        .page-sponsor-body #container-d4e68266dae7182fec784e124a7c3c5d {
-            width: 100%;
-            display: flex;
-            justify-content: center;
-        }
+        .builder-note a:hover { color: var(--accent-hover); }
+        .legal { font-size: 11.5px; color: #475569; line-height: 1.6; margin-top: 4px; }
 
         @media (max-width: 640px) {
             .wrap { padding: 0 16px; }
-            .guide-section { padding: 20px; }
-            .page-sponsor-card { padding: 14px 16px; }
-            .top-nav-links a.nav-link-sub { display: none; }
+            .guide-section { padding: 18px; }
+            .toc-card { padding: 16px; }
+            .top .wrap { padding: 0 16px; }
+            .footer-wrap { padding: 0 16px; }
+            .map-cta-card { padding: 16px; }
         }
     </style>
 </head>
 <body>
-    <div class="ambient-glow"></div>
-
-    <!-- Sticky Top Navigation -->
-    <header class="top">
-        <div class="wrap">
-            <a href="/" class="brand-link" aria-label="USTED NAV Home">
-                <img src="/logo.png" alt="USTED Logo" class="brand-logo">
-                <div>USTED<span>NAV</span></div>
-            </a>
-            <nav class="top-nav-links" aria-label="Page navigation">
-                <a href="/about.html" class="nav-link-sub">About Platform</a>
-                <a href="/privacy/" class="nav-link-sub">Privacy</a>
-                <a href="/map.html" class="map-btn">
-                    <i class="fas fa-location-arrow"></i>
-                    <span>Campus Map</span>
+    <div class="app-shell">
+        <!-- Sticky Top Navigation -->
+        <header class="top">
+            <div class="wrap">
+                <a href="/" class="brand-link" aria-label="USTED NAV Home">
+                    <img src="/logo.png" alt="USTED Logo" class="brand-logo">
+                    <div>USTED<span style="color:var(--accent)">NAV</span></div>
                 </a>
-            </nav>
-        </div>
-    </header>
-
-    <main class="wrap">
-        <!-- Breadcrumbs -->
-        <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="/">Home</a> › <span>Campus Guide</span>
-        </nav>
-
-        <!-- Header -->
-        <div class="header-title-section">
-            <span class="hero-badge">
-                <i class="fas fa-graduation-cap"></i> Student Survival Kit
-            </span>
-            <h1>USTED Campus Guide</h1>
-            <p class="sub">Orientation, Key Landmarks &amp; Academic Navigation Tips for Kumasi Campus</p>
-        </div>
-
-        <!-- Quick Table of Contents -->
-        <div class="toc-card">
-            <div class="toc-title">
-                <i class="fas fa-list-check"></i> Guide Overview
+                <nav class="top-nav-links" aria-label="Page navigation">
+                    <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="nav-btn nav-btn-support" aria-label="Support USTED NAV">Support ☕</a>
+                    <a href="/map.html" class="nav-btn nav-btn-map" aria-label="Open campus map">Open Map</a>
+                </nav>
             </div>
-            <ul class="toc-list">
-                <li><a href="#layout"><i class="fas fa-chevron-right text-xs"></i> 1. Campus Layout &amp; Admin Hub</a></li>
-                <li><a href="#lecture-theaters"><i class="fas fa-chevron-right text-xs"></i> 2. Lecture Theaters &amp; Blocks</a></li>
-                <li><a href="#library-ict"><i class="fas fa-chevron-right text-xs"></i> 3. Library &amp; ICT Services</a></li>
-                <li><a href="#welfare"><i class="fas fa-chevron-right text-xs"></i> 4. Student Welfare &amp; Amenities</a></li>
-            </ul>
-        </div>
+        </header>
 
-        <article class="guide-content">
-            <!-- Section 1 -->
-            <section class="guide-section" id="layout">
-                <div class="section-header">
-                    <div class="section-num">1</div>
-                    <h2>Understanding the Campus Layout</h2>
-                </div>
-                <p>
-                    The Kumasi campus of USTED is structured into primary academic sectors, administrative zones, 
-                    and residential halls. For new students, orientation begins around the central ceremonial and administrative 
-                    hubs. Major administrative inquiries—including academic affairs, student admissions, and fee clearance—are 
-                    coordinated through the Main Administration complex.
-                </p>
-                <p>
-                    Getting your bearings early saves hours of walking in the tropical heat. Take note of the main campus 
-                    arteries connecting the ceremonial grounds, student parking lots, and primary pedestrian sidewalks. 
-                    Most major faculties are clustered within comfortable 3 to 7-minute walking intervals.
-                </p>
-                <div class="tip-callout">
-                    <strong>Orientation Tip:</strong> Locate the Main Administration Block and University Clinic during your first registration week so you always know where health and administrative services are stationed.
-                </div>
-            </section>
+        <main class="wrap">
+            <!-- Breadcrumbs -->
+            <nav class="crumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a> &rsaquo; <span>Campus Guide</span>
+            </nav>
 
-            <!-- Section 2 -->
-            <section class="guide-section" id="lecture-theaters">
-                <div class="section-header">
-                    <div class="section-num">2</div>
-                    <h2>Lecture Theaters &amp; Academic Complexes</h2>
-                </div>
-                <p>
-                    Lectures for business, education, technology, and applied sciences are distributed across major multi-story 
-                    blocks. When checking your semester timetable, pay close attention to block designations. The Lecture Halls 
-                    and adjoining auditoriums host large matriculation ceremonies, faculty congresses, and combined general 
-                    course lectures.
-                </p>
-                <p>
-                    Departmental classrooms and specialized laboratories (such as wood science, electrical engineering, 
-                    and computer labs) are situated in specialized faculty wings. Plan to arrive at your venue 10 to 15 
-                    minutes before lecture start times during peak morning hours when staircases and corridors experience 
-                    high student traffic.
-                </p>
-                <div class="tip-callout">
-                    <strong>Timetable Tip:</strong> Look out for shorthand codes like "ROB 26" or "LT 1" on your lecture schedule; you can type any of these directly into the USTEDNav search bar to receive turn-by-turn directions.
-                </div>
-            </section>
+            <!-- Header -->
+            <div class="header-title-section">
+                <span class="hero-badge"><i class="fas fa-graduation-cap"></i> Student survival kit</span>
+                <h1>USTED Campus Guide</h1>
+                <p class="sub">Orientation, key landmarks &amp; academic navigation tips for Kumasi campus.</p>
+            </div>
 
-            <!-- Section 3 -->
-            <section class="guide-section" id="library-ict">
-                <div class="section-header">
-                    <div class="section-num">3</div>
-                    <h2>Library, ICT &amp; Research Services</h2>
-                </div>
-                <p>
-                    The University Library offers reference materials, quiet reading halls, and electronic resource access. 
-                    Students seeking project research assistance, journal publications, and internet workstations can access 
-                    campus ICT services during standard academic working hours (8:00 AM – 5:00 PM).
-                </p>
-                <p>
-                    Ensure you carry your student ID card for entry. For off-peak study sessions, several faculty reading 
-                    rooms provide well-lit spaces for personal study and group discussions outside peak library hours.
-                </p>
-            </section>
+            <!-- Quick Table of Contents -->
+            <div class="toc-card">
+                <div class="toc-title"><i class="fas fa-list-check"></i> Guide overview</div>
+                <ul class="toc-list">
+                    <li><a href="#layout"><i class="fas fa-chevron-right"></i> Campus layout &amp; admin hub</a></li>
+                    <li><a href="#lecture-theaters"><i class="fas fa-chevron-right"></i> Lecture theaters &amp; blocks</a></li>
+                    <li><a href="#library-ict"><i class="fas fa-chevron-right"></i> Library &amp; ICT services</a></li>
+                    <li><a href="#welfare"><i class="fas fa-chevron-right"></i> Student welfare &amp; amenities</a></li>
+                </ul>
+            </div>
 
-            <!-- Section 4 -->
-            <section class="guide-section" id="welfare">
-                <div class="section-header">
-                    <div class="section-num">4</div>
-                    <h2>Student Welfare, Canteens &amp; Banking</h2>
-                </div>
-                <p>
-                    Commercial banking hubs, ATM points, and campus eateries are centrally situated near the main student walkway 
-                    arteries. Photocopy centers and stationery vendors operate adjacent to primary lecture blocks to support 
-                    printing and assignment binding needs.
-                </p>
-                <p>
-                    For quick refreshments between lectures, multiple registered canteens and snack kiosks offer affordable 
-                    local meals and snacks. Mobile money merchants (MoMo) are readily accessible around student commercial 
-                    clusters.
-                </p>
-            </section>
+            <article class="guide-content">
+                <!-- Section 1 -->
+                <section class="guide-section" id="layout">
+                    <div class="section-header">
+                        <div class="section-num">1</div>
+                        <h2>Understanding the campus layout</h2>
+                    </div>
+                    <p>
+                        The Kumasi campus of USTED is structured into primary academic sectors, administrative zones, and residential halls. For new students, orientation begins around the central ceremonial and administrative hubs. Major administrative inquiries&mdash;including academic affairs, student admissions, and fee clearance&mdash;are coordinated through the Main Administration complex.
+                    </p>
+                    <p>
+                        Getting your bearings early saves hours of walking in the tropical heat. Take note of the main campus arteries connecting the ceremonial grounds, student parking lots, and primary pedestrian sidewalks. Most major faculties are clustered within comfortable 3 to 7-minute walking intervals.
+                    </p>
+                    <div class="tip-callout">
+                        <strong>Orientation tip:</strong> Locate the Main Administration Block and University Clinic during your first registration week so you always know where health and administrative services are stationed.
+                    </div>
+                </section>
 
-            <!-- Community Sponsor Section -->
-            <section class="page-sponsor-card" aria-label="Community Sponsor">
-                <div class="page-sponsor-header">
-                    <span class="page-sponsor-badge"><i class="fas fa-heart" style="color:#f59e0b;"></i> Community Sponsor</span>
-                    <span class="page-sponsor-note">Small ads help keep USTED NAV free &amp; maintained for students</span>
-                </div>
-                <div class="page-sponsor-body">
-                    <div id="container-d4e68266dae7182fec784e124a7c3c5d"></div>
-                </div>
-            </section>
+                <!-- Section 2 -->
+                <section class="guide-section" id="lecture-theaters">
+                    <div class="section-header">
+                        <div class="section-num">2</div>
+                        <h2>Lecture theaters &amp; academic complexes</h2>
+                    </div>
+                    <p>
+                        Lectures for business, education, technology, and applied sciences are distributed across major multi-story blocks. When checking your semester timetable, pay close attention to block designations. The Lecture Halls and adjoining auditoriums host large matriculation ceremonies, faculty congresses, and combined general course lectures.
+                    </p>
+                    <p>
+                        Departmental classrooms and specialized laboratories (such as wood science, electrical engineering, and computer labs) are situated in specialized faculty wings. Plan to arrive at your venue 10 to 15 minutes before lecture start times during peak morning hours when staircases and corridors experience high student traffic.
+                    </p>
+                    <div class="tip-callout">
+                        <strong>Timetable tip:</strong> Look out for shorthand codes like "ROB 26" or "LT 1" on your lecture schedule; you can type any of these directly into the USTEDNav search bar to receive turn-by-turn directions.
+                    </div>
+                </section>
 
-            <!-- Interactive Map Banner -->
-            <div class="map-cta-card">
-                <div>
+                <!-- Section 3 -->
+                <section class="guide-section" id="library-ict">
+                    <div class="section-header">
+                        <div class="section-num">3</div>
+                        <h2>Library, ICT &amp; research services</h2>
+                    </div>
+                    <p>
+                        The University Library offers reference materials, quiet reading halls, and electronic resource access. Students seeking project research assistance, journal publications, and internet workstations can access campus ICT services during standard academic working hours (8:00 AM &ndash; 5:00 PM).
+                    </p>
+                    <p>
+                        Ensure you carry your student ID card for entry. For off-peak study sessions, several faculty reading rooms provide well-lit spaces for personal study and group discussions outside peak library hours.
+                    </p>
+                </section>
+
+                <!-- Section 4 -->
+                <section class="guide-section" id="welfare">
+                    <div class="section-header">
+                        <div class="section-num">4</div>
+                        <h2>Student welfare, canteens &amp; banking</h2>
+                    </div>
+                    <p>
+                        Commercial banking hubs, ATM points, and campus eateries are centrally situated near the main student walkway arteries. Photocopy centers and stationery vendors operate adjacent to primary lecture blocks to support printing and assignment binding needs.
+                    </p>
+                    <p>
+                        For quick refreshments between lectures, multiple registered canteens and snack kiosks offer affordable local meals and snacks. Mobile money merchants (MoMo) are readily accessible around student commercial clusters.
+                    </p>
+                </section>
+
+                <!-- Interactive map banner -->
+                <div class="map-cta-card">
                     <h3>Ready to explore campus hands-on?</h3>
-                    <p>Open the interactive 2D &amp; 3D campus map with offline walking directions.</p>
+                    <p>Open the interactive campus map with offline walking directions.</p>
+                    <a href="/map.html" class="nav-btn nav-btn-map" style="width:fit-content;margin-top:6px;">Launch live map</a>
                 </div>
-                <a href="/map.html" class="map-btn">
-                    <i class="fas fa-diamond-turn-right"></i>
-                    <span>Launch Live Map</span>
-                </a>
-            </div>
-        </article>
-    </main>
+            </article>
+        </main>
 
-    <!-- Footer -->
-    <footer>
-        <div class="wrap">
-            <nav class="footer-nav" aria-label="Footer Navigation">
-                <a href="/">← Open Interactive Map</a>
-                <a href="/about.html">About Platform</a>
-                <a href="/directory/">Campus Directory</a>
-                <a href="/privacy/">Privacy Policy</a>
-            </nav>
-            <div class="legal">
-                USTED NAV • Powered by CampusOS™ • Offline campus navigation for USTED Kumasi. © 2026 KINGENIOUS. All Rights Reserved.
+        <!-- Footer -->
+        <footer>
+            <div class="footer-wrap">
+                <nav class="footer-nav" aria-label="Footer Navigation">
+                    <a href="/">Open interactive map</a>
+                    <a href="/about.html">About platform</a>
+                    <a href="/directory/">Campus Directory</a>
+                    <a href="/privacy/">Privacy Policy</a>
+                </nav>
+                <p class="builder-note">Built solo at USTED. Keep the map free &amp; domain alive &rarr; <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer">Support ☕</a></p>
+                <div class="legal">
+                    USTED NAV &bull; Powered by CampusOS&trade; &mdash; Offline campus navigation for USTED Kumasi. &copy; 2026 KINGENIOUS. All Rights Reserved.
+                </div>
             </div>
-        </div>
-    </footer>
+        </footer>
+    </div>
 </body>
 </html>

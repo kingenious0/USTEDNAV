@@ -79,9 +79,10 @@
     <meta name="apple-mobile-web-app-title" content="USTED Nav">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        /* ── RESET & BASE ─────────────────────── */
         *, *::before, *::after {
             margin: 0;
             padding: 0;
@@ -90,448 +91,307 @@
         }
 
         :root {
-            --bg-color: #070a12;
-            --surface-card: rgba(15, 23, 42, 0.7);
-            --surface-glass: rgba(17, 24, 39, 0.65);
-            --surface-glass-border: rgba(255, 255, 255, 0.08);
-            --surface-glass-hover: rgba(30, 41, 59, 0.85);
-            --amber-primary: #f59e0b;
-            --amber-hover: #fbbf24;
-            --amber-glow: rgba(245, 158, 11, 0.28);
-            --cyan-accent: #06b6d4;
-            --cyan-glow: rgba(6, 182, 212, 0.25);
-            --emerald-accent: #10b981;
-            --indigo-accent: #6366f1;
-            --text-main: #f8fafc;
+            --bg: #0b0d10;
+            --surface: #13161b;
+            --surface-hover: #19202d;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.16);
+            --text: #f8fafc;
+            --text-secondary: #cbd5e1;
             --text-muted: #94a3b8;
-            --text-sub: #64748b;
-            --radius-card: 20px;
+            --accent: #f59e0b;
+            --accent-hover: #fbbf24;
+            --text-on-accent: #0b0d10;
+            --radius-control: 10px;
+            --radius-card: 14px;
             --radius-pill: 9999px;
-            --content-max: 1120px;
+            --max-width: 900px;
+            --font: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
         html, body {
-            min-height: 100vh;
             min-height: 100dvh;
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
             overflow-x: hidden;
-            display: flex;
-            flex-direction: column;
-            position: relative;
+            line-height: 1.55;
             -webkit-font-smoothing: antialiased;
         }
 
-        /* ── Dynamic Ambient Spatial Canvas with Light Orbs ── */
-        .ambient-canvas {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 0;
-            background-color: var(--bg-color);
-            background-image:
-                radial-gradient(circle at 18% 12%, rgba(245, 158, 11, 0.14) 0%, transparent 48%),
-                radial-gradient(circle at 82% 24%, rgba(6, 182, 212, 0.12) 0%, transparent 52%),
-                radial-gradient(circle at 50% 68%, rgba(99, 102, 241, 0.1) 0%, transparent 60%),
-                radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px;
+        body {
+            display: flex;
+            flex-direction: column;
         }
 
-        .ambient-canvas::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 50% 40%, transparent 15%, rgba(7, 10, 18, 0.88) 100%);
+        a { color: inherit; text-decoration: none; }
+        button, input, textarea, select {
+            font: inherit;
+            color: inherit;
+            background: none;
+            border: none;
+            outline: none;
         }
+        ul { list-style: none; }
 
         .app-shell {
             position: relative;
             z-index: 1;
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
             min-height: 100dvh;
             width: 100%;
-            padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+            padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
         }
 
-        /* ── Top Navigation (Floating Liquid Glass Pill) ── */
-        .top-navbar-wrap {
+        /* ── Top Navigation (compact, quiet) ──── */
+        .top-navbar {
             position: sticky;
             top: 12px;
             z-index: 100;
-            padding: 0 1rem;
-            width: 100%;
-            max-width: var(--content-max);
-            margin: 0 auto;
         }
 
-        .top-navbar {
+        .top-navbar-inner {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 1.25rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.65rem 1.15rem;
-            background: rgba(11, 17, 32, 0.78);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--surface-glass-border);
-            border-radius: 9999px;
-            box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04);
-            transition: all 0.25s ease;
+            height: 56px;
         }
 
-        .brand-link {
-            display: flex;
-            align-items: center;
-            gap: 0.7rem;
-            text-decoration: none;
-            color: inherit;
-        }
-
-        .nav-logo-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            border: 1px solid rgba(245, 158, 11, 0.4);
-            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
-            object-fit: cover;
-        }
-
-        .nav-brand-text {
-            font-size: 0.95rem;
-            font-weight: 800;
-            letter-spacing: -0.015em;
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            gap: 0.45rem;
-        }
-
-        .nav-version-badge {
-            font-size: 10px;
-            font-weight: 700;
-            color: #0b1120;
-            background: linear-gradient(135deg, #fbbf24, #f59e0b);
-            padding: 2px 7px;
-            border-radius: 9999px;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
-        }
-
-        .nav-actions {
+        .brand {
             display: flex;
             align-items: center;
             gap: 0.6rem;
         }
 
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.35rem 0.75rem;
-            border-radius: 9999px;
-            background: rgba(15, 23, 42, 0.65);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            font-size: 11px;
-            font-weight: 550;
-            color: #94a3b8;
+        .brand-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            object-fit: cover;
+            display: block;
         }
 
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: #10b981;
-            box-shadow: 0 0 10px #10b981;
-            animation: pulse-dot 2s infinite ease-in-out;
-        }
-
-        @keyframes pulse-dot {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(0.85); }
-        }
-
-        .ghost-install-btn {
-            display: none;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.4rem 0.9rem;
-            border-radius: 9999px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #f1f5f9;
-            font-size: 11.5px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .ghost-install-btn:hover {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.25);
-            color: #ffffff;
-        }
-
-        .nav-map-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            padding: 0.45rem 1.05rem;
-            border-radius: 9999px;
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-            color: #070a12;
-            font-size: 12px;
-            font-weight: 750;
-            text-decoration: none;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 4px 16px -2px rgba(245, 158, 11, 0.5);
-        }
-        .nav-map-btn:hover {
-            transform: translateY(-1.5px) scale(1.02);
-            box-shadow: 0 6px 20px -2px rgba(245, 158, 11, 0.65);
-        }
-
-        /* ── Hero Viewport ── */
-        .hero-viewport {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: clamp(2rem, 5vh, 4rem) 1.25rem 2rem;
-            position: relative;
-        }
-
-        .hero-inner {
-            max-width: 780px;
-            width: 100%;
-            text-align: center;
-            animation: hero-appear 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-            position: relative;
-            z-index: 2;
-        }
-
-        @keyframes hero-appear {
-            from { opacity: 0; transform: translateY(24px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .campus-pill-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            padding: 0.38rem 0.95rem;
-            border-radius: 9999px;
-            font-size: 11.5px;
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            background: rgba(15, 23, 42, 0.7);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            color: #f1f5f9;
-            border: 1px solid rgba(245, 158, 11, 0.3);
-            margin-bottom: 1.4rem;
-            box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        }
-        .campus-pill-badge i {
-            color: #f59e0b;
-            font-size: 12px;
-        }
-        .campus-pill-badge .version-tag {
-            color: #f59e0b;
+        .brand-name {
             font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: -0.02em;
+            color: var(--text);
         }
 
-        .hero-title {
-            font-size: clamp(2.3rem, 6.2vw, 3.8rem);
-            font-weight: 900;
-            letter-spacing: -0.04em;
-            color: #ffffff;
-            line-height: 1.06;
-            margin-bottom: 1.15rem;
-        }
-
-        .title-gradient {
-            background: linear-gradient(135deg, #ffffff 0%, #fde68a 35%, #f59e0b 70%, #d97706 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .title-gradient-cyan {
-            background: linear-gradient(135deg, #67e8f9 0%, #06b6d4 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .hero-subtitle {
-            font-size: clamp(0.98rem, 2.5vw, 1.12rem);
-            color: #94a3b8;
-            max-width: 600px;
-            margin: 0 auto 2.25rem;
-            line-height: 1.65;
-            font-weight: 450;
-        }
-
-        /* ── Role Fast-Tracks (Role Selector Pill Row) ── */
-        .role-selector-wrap {
-            max-width: 600px;
-            margin: 0 auto 1.3rem;
-            text-align: left;
-        }
-
-        .role-selector-label {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-sub);
-            margin-bottom: 0.5rem;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .role-pills-row {
+        .nav-actions {
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            overflow-x: auto;
-            scrollbar-width: none;
-            padding-bottom: 4px;
-        }
-        .role-pills-row::-webkit-scrollbar {
-            display: none;
         }
 
-        .role-pill-btn {
-            background: rgba(15, 23, 42, 0.65);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 12px;
-            padding: 6px 14px;
-            color: #cbd5e1;
-            font-size: 12px;
-            font-weight: 600;
+        .nav-btn {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            justify-content: center;
+            height: 34px;
+            padding: 0 1rem;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            white-space: nowrap;
         }
 
-        .role-pill-btn i {
-            font-size: 11px;
-            opacity: 0.75;
+        .nav-btn:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
         }
 
-        .role-pill-btn:hover {
-            background: rgba(30, 41, 59, 0.85);
-            border-color: rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-            transform: translateY(-1px);
+        .nav-btn-support {
+            border-radius: var(--radius-pill);
+            padding: 0 1.1rem;
+            color: var(--accent);
+            border-color: var(--accent);
+            background: rgba(245, 158, 11, 0.06);
         }
 
-        .role-pill-btn.active {
-            background: rgba(245, 158, 11, 0.16);
-            border-color: rgba(245, 158, 11, 0.45);
-            color: #fcd34d;
-            box-shadow: 0 4px 12px -2px rgba(245, 158, 11, 0.25);
+        .nav-btn-support:hover {
+            color: var(--text-on-accent);
+            border-color: var(--accent-hover);
+            background: var(--accent-hover);
         }
 
-        .role-pill-btn.active i {
-            color: #fbbf24;
-            opacity: 1;
+        .nav-btn-map {
+            color: var(--text-on-accent);
+            background: var(--accent);
+            border-color: var(--accent);
+            font-weight: 600;
         }
 
-        /* ── Spotlight Search Experience ── */
-        .search-container {
-            max-width: 600px;
-            margin: 0 auto 1.25rem;
-            text-align: left;
-            position: relative;
+        .nav-btn-map:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
         }
 
-        .search-form {
-            position: relative;
+        /* ── Hero ─────────────────────────────── */
+        .hero-viewport {
+            padding: 6vh 1.25rem 2rem;
             display: flex;
-            align-items: center;
+            flex-direction: column;
+            min-height: 84vh;
+        }
+
+        .hero-inner {
+            max-width: 700px;
             width: 100%;
         }
 
-        .search-input-wrap {
-            position: relative;
-            width: 100%;
+        .hero-kicker {
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+        }
+
+        .hero-title {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 600;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+            color: var(--text);
+            margin-bottom: 0.75rem;
+        }
+
+        .hero-title strong {
+            font-weight: 700;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(0.95rem, 2.2vw, 1.05rem);
+            color: var(--text-secondary);
+            max-width: 560px;
+            line-height: 1.6;
+            font-weight: 400;
+            margin: 0 0 1.5rem;
+        }
+
+        /* ── Role filter pills ────────────────── */
+        .role-selector {
+            margin-bottom: 1.25rem;
+        }
+
+        .role-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .role-pills {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .role-pill {
+            height: 34px;
+            padding: 0 1rem;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+        }
+
+        .role-pill:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
+            background: var(--surface-hover);
+        }
+
+        .role-pill.active {
+            color: var(--text-on-accent);
+            background: var(--accent);
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* ── Spotlight search ─────────────────── */
+        .search-wrap {
+            margin: 0 0 0.75rem;
+        }
+
+        .search-field {
+            position: relative;
+            display: flex;
+            width: 100%;
         }
 
         .search-input {
             width: 100%;
-            height: 58px;
-            padding: 0 54px 0 48px;
-            border-radius: 18px;
-            background: rgba(11, 16, 30, 0.85);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1.5px solid rgba(71, 85, 105, 0.55);
-            color: #f8fafc;
+            height: 52px;
+            padding: 0 52px 0 44px;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
             font-size: 0.95rem;
-            font-family: inherit;
-            outline: none;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            -webkit-appearance: none;
-            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
-        }
-
-        .search-input:focus {
-            background: rgba(7, 11, 22, 0.96);
-            border-color: #f59e0b;
-            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2), 0 16px 40px -8px rgba(0, 0, 0, 0.65);
+            transition: border-color 0.15s;
         }
 
         .search-input::placeholder {
-            color: #64748b;
-            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
         }
 
         .search-icon-left {
             position: absolute;
-            left: 17px;
-            width: 19px;
-            height: 19px;
-            color: #94a3b8;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            color: var(--text-muted);
             pointer-events: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
         }
 
-        .search-submit-btn {
+        .search-submit {
             position: absolute;
-            right: 8px;
-            width: 42px;
-            height: 42px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-            border: none;
-            color: #070a12;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 40px;
+            width: 40px;
+            border-radius: 8px;
+            background: var(--accent);
+            color: var(--text-on-accent);
+            font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+            transition: background-color 0.15s;
         }
-        .search-submit-btn:hover {
-            transform: scale(1.06);
-            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.5);
+
+        .search-submit:hover {
+            background: var(--accent-hover);
         }
-        .search-submit-btn:active {
-            transform: scale(0.95);
-        }
-        .search-submit-btn svg {
-            width: 17px;
-            height: 17px;
+
+        .search-submit svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
         }
 
         /* ── Realtime Search Suggestions Dropdown ── */
@@ -541,33 +401,24 @@
             top: calc(100% + 8px);
             left: 0;
             right: 0;
-            background: rgba(13, 19, 35, 0.94);
-            backdrop-filter: blur(24px);
-            -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 18px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(245, 158, 11, 0.2);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-card);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
             z-index: 100;
             overflow: hidden;
-            animation: appear-dropdown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .search-suggestions-palette.show {
             display: block;
-        }
-
-        @keyframes appear-dropdown {
-            from { opacity: 0; transform: translateY(-8px); }
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .suggestions-header {
             padding: 8px 14px;
             font-size: 11px;
             font-weight: 700;
-            text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: #64748b;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -579,7 +430,7 @@
             gap: 12px;
             padding: 10px 14px;
             text-decoration: none;
-            color: #f1f5f9;
+            color: var(--text);
             transition: background 0.15s ease;
             border-bottom: 1px solid rgba(255, 255, 255, 0.03);
         }
@@ -587,20 +438,20 @@
             border-bottom: none;
         }
         .suggestion-item:hover, .suggestion-item.highlighted {
-            background: rgba(245, 158, 11, 0.12);
+            background: var(--surface-hover);
         }
 
         .suggestion-icon {
             width: 32px;
             height: 32px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 13px;
-            color: #fbbf24;
+            color: var(--text-secondary);
             flex-shrink: 0;
         }
 
@@ -611,14 +462,14 @@
         .suggestion-title {
             font-size: 13px;
             font-weight: 600;
-            color: #ffffff;
+            color: var(--text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
         .suggestion-sub {
             font-size: 11px;
-            color: #94a3b8;
+            color: var(--text-muted);
             margin-top: 1px;
         }
 
@@ -627,891 +478,389 @@
             font-weight: 700;
             padding: 2px 7px;
             border-radius: 6px;
-            background: rgba(6, 182, 212, 0.14);
-            color: #67e8f9;
-            border: 1px solid rgba(6, 182, 212, 0.25);
-            text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            text-transform: none;
         }
 
-        /* ── Dynamic Category Quick Chips Row ── */
-        .quick-chips-row {
+        /* ── Quick destination chips ──────────── */
+        .quick-chips {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             gap: 0.5rem;
-            margin-top: 0.85rem;
-            overflow-x: auto;
-            padding: 4px 2px 6px;
-            scrollbar-width: none;
-            -webkit-overflow-scrolling: touch;
-        }
-        .quick-chips-row::-webkit-scrollbar {
-            display: none;
+            margin-top: 0.5rem;
         }
 
         .quick-chip {
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
-            white-space: nowrap;
-            font-size: 11.5px;
-            font-weight: 550;
-            color: #cbd5e1;
-            background: rgba(22, 30, 49, 0.65);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            padding: 7px 13px;
-            border-radius: 12px;
+            gap: 0.5rem;
+            height: 34px;
+            padding: 0 1rem;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
             text-decoration: none;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            user-select: none;
-        }
-        .quick-chip i {
-            font-size: 11px;
-            color: #f59e0b;
-            opacity: 0.9;
-        }
-        .quick-chip:hover {
-            color: #ffffff;
-            background: rgba(245, 158, 11, 0.16);
-            border-color: rgba(245, 158, 11, 0.4);
-            transform: translateY(-1.5px);
-            box-shadow: 0 4px 12px -2px rgba(245, 158, 11, 0.25);
-        }
-        .quick-chip:active {
-            transform: scale(0.96);
         }
 
-        /* ── Primary Launch Actions ── */
+        .quick-chip:hover {
+            border-color: var(--border-hover);
+            color: var(--text);
+            background: var(--surface-hover);
+        }
+
+        .quick-chip i {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            width: 18px;
+            text-align: center;
+        }
+
+        /* ── Primary launch actions ───────────── */
         .btn-row {
             display: flex;
             flex-wrap: wrap;
-            justify-content: center;
-            gap: 0.85rem;
-            max-width: 600px;
-            margin: 1.85rem auto 0;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
         }
 
-        .primary-launch-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.65rem;
-            min-width: 250px;
-            height: 56px;
-            padding: 0 2rem;
-            border-radius: 18px;
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
-            color: #070a12;
-            font-weight: 800;
-            font-size: 1rem;
-            letter-spacing: -0.01em;
-            text-decoration: none;
-            box-shadow:
-                0 12px 28px -4px rgba(245, 158, 11, 0.48),
-                0 0 0 1px rgba(255, 255, 255, 0.25) inset;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            border: none;
-            cursor: pointer;
-            position: relative;
-            overflow: hidden;
-        }
-        .primary-launch-btn::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 50%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-            transform: skewX(-20deg);
-            transition: left 0.75s ease;
-        }
-        .primary-launch-btn:hover::after {
-            left: 150%;
-        }
-        .primary-launch-btn:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 16px 32px -4px rgba(245, 158, 11, 0.6);
-        }
-        .primary-launch-btn:active {
-            transform: scale(0.97);
-        }
-
-        .apk-download-btn {
+        .launch-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.6rem;
-            height: 56px;
-            padding: 0 1.6rem;
-            border-radius: 18px;
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(71, 85, 105, 0.55);
-            color: #f1f5f9;
-            font-weight: 650;
-            font-size: 0.9rem;
-            text-decoration: none;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .apk-download-btn:hover {
-            background: rgba(30, 41, 59, 0.9);
-            color: #ffffff;
-            border-color: rgba(100, 116, 139, 0.85);
-            transform: translateY(-1.5px);
-            box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.4);
-        }
-        .apk-download-btn:active {
-            transform: scale(0.97);
-        }
-
-        /* ── 2.0 Feature Showcase Grid (Glass Cards with Glow) ── */
-        .showcase-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px;
-        }
-
-        .showcase-card {
-            background: rgba(15, 23, 42, 0.65);
-            border: 1px solid var(--surface-glass-border);
-            border-radius: var(--radius-card);
-            padding: 1.5rem;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        .showcase-card::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.08), transparent 60%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
-        .showcase-card:hover {
-            transform: translateY(-4px);
-            border-color: rgba(245, 158, 11, 0.35);
-            box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.6);
-        }
-        .showcase-card:hover::before {
-            opacity: 1;
-        }
-
-        .showcase-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 10px;
-            font-weight: 750;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #38bdf8;
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid rgba(56, 189, 248, 0.25);
-            padding: 2px 7px;
-            border-radius: 6px;
-            margin-bottom: 0.85rem;
-        }
-
-        .showcase-icon-box {
-            width: 44px;
-            height: 44px;
-            border-radius: 14px;
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.28);
-            color: #fbbf24;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            margin-bottom: 1rem;
-        }
-
-        .showcase-card h3 {
-            font-size: 1.05rem;
-            font-weight: 750;
-            color: #ffffff;
-            margin-bottom: 0.45rem;
-            letter-spacing: -0.015em;
-        }
-
-        .showcase-card p {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.6;
-        }
-
-        /* Automatically hide APK download button and install banners in standalone / installed app mode */
-        @media all and (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
-            .apk-download-btn,
-            #apk-download-btn,
-            #pwa-install-banner,
-            #installPromptBanner {
-                display: none !important;
-            }
-        }
-
-        /* ── Mobile Floating Indoor Navigation Poll Pill ── */
-        .floating-indoor-poll {
-            position: fixed;
-            bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-            left: 50%;
-            transform: translateX(-50%) translateY(120px);
-            width: calc(100% - 28px);
-            max-width: 480px;
-            background: rgba(15, 23, 42, 0.94);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(99, 102, 241, 0.4);
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
-            border-radius: 18px;
-            padding: 12px 14px;
-            z-index: 999;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            opacity: 0;
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
-        }
-        .floating-indoor-poll.show {
-            transform: translateX(-50%) translateY(0);
-            opacity: 1;
-        }
-        .floating-poll-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-        .floating-poll-title-wrap {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            font-weight: 700;
-            color: #f8fafc;
-        }
-        .floating-poll-tag {
-            background: rgba(99, 102, 241, 0.2);
-            color: #a5b4fc;
-            border: 1px solid rgba(99, 102, 241, 0.4);
-            font-size: 9.5px;
-            font-weight: 800;
-            padding: 2px 6px;
-            border-radius: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-        .floating-poll-close {
-            background: none;
-            border: none;
-            color: #94a3b8;
-            font-size: 16px;
+            height: 48px;
+            padding: 0 1.75rem;
+            border-radius: var(--radius-control);
+            background: var(--accent);
+            color: var(--text-on-accent);
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.15s;
             cursor: pointer;
-            padding: 4px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-            transition: color 0.15s;
-        }
-        .floating-poll-close:hover {
-            color: #ffffff;
-        }
-        .floating-poll-sub {
-            font-size: 11.5px;
-            color: #94a3b8;
-            line-height: 1.4;
-            margin-top: -4px;
-        }
-        .floating-poll-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .floating-poll-btn {
-            flex: 1;
-            height: 38px;
-            border-radius: 10px;
-            border: none;
-            font-size: 12px;
-            font-weight: 700;
-            font-family: inherit;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: all 0.15s ease;
-        }
-        .floating-poll-btn-yes {
-            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
-        }
-        .floating-poll-btn-yes:active {
-            transform: scale(0.97);
-        }
-        .floating-poll-btn-no {
-            background: rgba(30, 41, 59, 0.8);
-            color: #94a3b8;
-            border: 1px solid rgba(71, 85, 105, 0.5);
-        }
-        .floating-poll-btn-no:active {
-            transform: scale(0.97);
-            color: #ffffff;
-        }
-        .floating-poll-success {
-            background: rgba(16, 185, 129, 0.15);
-            border: 1px solid rgba(16, 185, 129, 0.35);
-            color: #6ee7b7;
-            padding: 8px 12px;
-            border-radius: 10px;
-            font-size: 12px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            min-width: 250px;
         }
 
-        /* ── Stats Strip ────────────────────────────────── */
+        .launch-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .launch-btn:active {
+            transform: scale(0.98);
+        }
+
+        .launch-btn svg {
+            width: 17px;
+            height: 17px;
+            fill: currentColor;
+        }
+
+        /* ── Stats strip ──────────────────────── */
         .stats-strip {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 0 1.25rem 2.5rem;
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 1px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            border: 1px solid var(--border);
             border-radius: var(--radius-card);
-            overflow: hidden;
-            box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.5);
-        }
-
-        .stat-cell {
-            background: rgba(13, 20, 36, 0.85);
-            padding: 1.25rem 0.85rem;
-            text-align: center;
-            backdrop-filter: blur(12px);
-            transition: background 0.2s ease;
-        }
-        .stat-cell:hover {
-            background: rgba(20, 30, 54, 0.95);
-        }
-
-        .stat-num {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: clamp(1.35rem, 3.5vw, 1.85rem);
-            font-weight: 700;
-            color: #fbbf24;
-            line-height: 1.2;
-        }
-
-        .stat-label {
-            display: block;
-            margin-top: 0.35rem;
-            font-size: 10.5px;
-            font-weight: 700;
-            letter-spacing: 0.09em;
-            text-transform: uppercase;
-            color: #64748b;
-        }
-
-        /* ── Section Shells ─────────────────────────────── */
-        .section {
-            max-width: var(--content-max);
-            width: 100%;
-            margin: 0 auto;
-            padding: 3.5rem 1.5rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .section-head {
-            text-align: center;
-            max-width: 600px;
+            padding: 0.85rem 1rem;
+            background: var(--surface);
+            max-width: var(--max-width);
             margin: 0 auto 2.5rem;
         }
 
+        .stat {
+            display: flex;
+            align-items: baseline;
+            gap: 0.3rem;
+        }
+
+        .num {
+            font-family: var(--font-mono);
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.2;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .sep {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* ── Sections ─────────────────────────── */
+        .section {
+            max-width: var(--max-width);
+            width: 100%;
+            margin: 0 auto 3rem;
+            padding: 0 1.25rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .section-head {
+            margin-bottom: 1rem;
+        }
+
         .section-eyebrow {
-            display: inline-block;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: #f59e0b;
-            margin-bottom: 0.6rem;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+            display: block;
         }
 
         .section-title {
-            font-size: clamp(1.6rem, 3.8vw, 2.2rem);
-            font-weight: 850;
-            letter-spacing: -0.025em;
-            color: #ffffff;
-            line-height: 1.15;
-        }
-
-        .section-sub {
-            margin-top: 0.65rem;
-            font-size: 0.95rem;
-            color: #94a3b8;
-            line-height: 1.6;
-        }
-
-        /* ── Steps ──────────────────────────────────────── */
-        .steps-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-        }
-
-        .step-card {
-            position: relative;
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid var(--surface-glass-border);
-            border-radius: var(--radius-card);
-            padding: 1.5rem 1.35rem;
-            backdrop-filter: blur(12px);
-            transition: all 0.25s ease;
-        }
-        .step-card:hover {
-            border-color: rgba(245, 158, 11, 0.4);
-            transform: translateY(-2px);
-        }
-
-        .step-num {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
-            font-weight: 700;
-            color: #f59e0b;
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            border-radius: 8px;
-            padding: 3px 9px;
-            display: inline-block;
-            margin-bottom: 0.9rem;
-        }
-
-        .step-card h3 {
-            font-size: 1rem;
-            font-weight: 750;
-            color: #f1f5f9;
+            font-size: clamp(1.35rem, 3vw, 1.75rem);
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            color: var(--text);
             margin-bottom: 0.4rem;
         }
 
-        .step-card p {
-            font-size: 0.85rem;
-            color: #94a3b8;
-            line-height: 1.6;
+        .section-sub {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
         }
 
-        /* ── CTA Band ───────────────────────────────────── */
-        .cta-band {
-            max-width: var(--content-max);
-            width: 100%;
-            margin: 0 auto;
-            padding: 0 1.5rem 4rem;
+        /* ── Capability list (editorial rows) ─── */
+        .capability-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0;
+            border-top: 1px solid var(--border);
         }
 
-        .cta-inner {
-            background: linear-gradient(135deg, rgba(30, 27, 75, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%);
-            border: 1px solid rgba(99, 102, 241, 0.35);
-            border-radius: 24px;
-            padding: clamp(2rem, 5vw, 3rem);
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1.5rem;
-            box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.65);
+        .capability-list li {
+            padding: 0.95rem 0;
+            border-bottom: 1px solid var(--border);
         }
 
-        .cta-inner .cta-copy {
-            flex: 1;
-            min-width: 250px;
+        .capability-list li:last-child {
+            border-bottom: none;
         }
 
-        .cta-inner h2 {
-            font-size: clamp(1.35rem, 3.2vw, 1.75rem);
-            font-weight: 850;
-            letter-spacing: -0.02em;
-            color: #ffffff;
-            margin-bottom: 0.45rem;
+        .cap-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text);
         }
 
-        .cta-inner p {
-            font-size: 0.92rem;
-            color: #cbd5e1;
-            line-height: 1.6;
+        .capability-list li p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            margin: 0;
         }
 
-        .cta-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-        }
-
-        .cta-btn-solid {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            height: 48px;
-            padding: 0 1.5rem;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-            color: #070a12;
-            font-weight: 750;
-            font-size: 0.9rem;
-            text-decoration: none;
-            transition: all 0.2s ease;
-            box-shadow: 0 8px 24px -6px rgba(245, 158, 11, 0.55);
-        }
-        .cta-btn-solid:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 28px -6px rgba(245, 158, 11, 0.7);
-        }
-
-        .cta-btn-ghost {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.55rem;
-            height: 48px;
-            padding: 0 1.5rem;
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: #f1f5f9;
-            font-weight: 650;
-            font-size: 0.9rem;
-            text-decoration: none;
-            transition: all 0.2s ease;
-        }
-        .cta-btn-ghost:hover {
-            background: rgba(255, 255, 255, 0.12);
-            transform: translateY(-1.5px);
-        }
-
-        /* ── Themed Community Sponsor Ad Section ── */
-        .landing-sponsor-section {
-            max-width: 900px;
-            width: 100%;
-            margin: 0 auto 2rem;
+        /* ── Install / APK row ────────────────── */
+        .install-row {
+            max-width: var(--max-width);
+            margin: 0 auto 3rem;
             padding: 0 1.25rem;
-            box-sizing: border-box;
-            animation: hero-appear 0.7s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-
-        .landing-sponsor-card {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(51, 65, 85, 0.6);
-            border-radius: var(--radius-card);
-            padding: 0.85rem 1.15rem;
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.5);
-            display: flex;
-            flex-direction: column;
-            gap: 0.65rem;
-            box-sizing: border-box;
-            overflow: hidden;
-            transition: border-color 0.2s ease;
-        }
-
-        .landing-sponsor-card:hover {
-            border-color: rgba(245, 158, 11, 0.35);
-        }
-
-        .landing-sponsor-header {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 0.75rem;
             flex-wrap: wrap;
-            gap: 0.5rem;
-            border-bottom: 1px solid rgba(51, 65, 85, 0.35);
-            padding-bottom: 0.55rem;
         }
 
-        .landing-sponsor-label-wrap {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .landing-sponsor-badge {
-            font-size: 9.5px;
-            font-weight: 700;
+        .install-label {
+            font-size: 0.8rem;
+            font-weight: 600;
             letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #fbbf24;
-            background: rgba(245, 158, 11, 0.12);
-            border: 1px solid rgba(245, 158, 11, 0.25);
-            padding: 2px 8px;
-            border-radius: 9999px;
-            display: inline-flex;
-            align-items: center;
+            color: var(--text-muted);
+            white-space: nowrap;
         }
 
-        .landing-sponsor-note {
-            font-size: 11px;
-            color: #94a3b8;
-            font-weight: 500;
-            line-height: 1.4;
+        .install-btn {
+            height: 40px;
+            padding: 0 1.25rem;
+            border-radius: var(--radius-control);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s;
         }
 
-        .landing-sponsor-body {
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 80px;
-            overflow: hidden;
-            border-radius: 12px;
-            background: rgba(2, 6, 23, 0.35);
-            padding: 4px;
-            box-sizing: border-box;
+        .install-btn:hover {
+            border-color: var(--border-hover);
+            background: var(--surface-hover);
         }
 
-        .landing-sponsor-body #container-d4e68266dae7182fec784e124a7c3c5d {
-            width: 100%;
-            display: flex;
-            justify-content: center;
+        .install-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
 
-        /* ── Footer ─────────────────────────────────────── */
+        /* ── Footer ───────────────────────────── */
         .site-footer {
             margin-top: auto;
-            border-top: 1px solid rgba(51, 65, 85, 0.45);
-            background: rgba(11, 16, 28, 0.75);
+            border-top: 1px solid var(--border);
+            padding: 2.5rem 1.25rem 2rem;
         }
 
-        .footer-grid {
-            max-width: var(--content-max);
+        .footer-inner {
+            max-width: var(--max-width);
             margin: 0 auto;
-            padding: 2.5rem 1.5rem 1.75rem;
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr;
-            gap: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
         }
 
-        .footer-brand .footer-logo-row {
+        .footer-brand {
             display: flex;
             align-items: center;
             gap: 0.6rem;
-            margin-bottom: 0.7rem;
         }
 
-        .footer-brand img {
+        .footer-mark {
             width: 26px;
             height: 26px;
-            border-radius: 7px;
-            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 6px;
+            border: 1px solid var(--border);
             object-fit: cover;
         }
 
-        .footer-brand .footer-name {
-            font-size: 0.9rem;
-            font-weight: 800;
-            color: #f1f5f9;
-        }
-
-        .footer-brand p {
-            font-size: 0.8rem;
-            color: #94a3b8;
-            line-height: 1.6;
-            max-width: 320px;
-        }
-
-        .footer-col h4 {
-            font-size: 11px;
+        .footer-name {
             font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: #64748b;
-            margin-bottom: 0.85rem;
+            font-size: 0.95rem;
+            letter-spacing: -0.02em;
+            color: var(--text);
         }
 
-        .footer-col ul {
-            list-style: none;
+        .footer-nav {
             display: flex;
-            flex-direction: column;
-            gap: 0.55rem;
+            flex-wrap: wrap;
+            gap: 1rem;
         }
 
-        .footer-col a {
-            font-size: 0.85rem;
-            color: #a5b4fc;
-            text-decoration: none;
+        .footer-nav a {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 500;
             transition: color 0.15s;
         }
-        .footer-col a:hover {
-            color: #c7d2fe;
+
+        .footer-nav a:hover {
+            color: var(--text);
             text-decoration: underline;
         }
 
+        .builder-note {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        .builder-note a {
+            color: var(--accent);
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .builder-note a:hover {
+            color: var(--accent-hover);
+        }
+
         .footer-bottom {
-            max-width: var(--content-max);
-            margin: 0 auto;
-            padding: 1.1rem 1.5rem;
-            border-top: 1px solid rgba(51, 65, 85, 0.35);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
             gap: 0.5rem;
-            font-size: 11px;
-            color: #64748b;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+            font-size: 0.75rem;
+            color: var(--text-muted);
         }
 
-        .footer-bottom .offline-note {
-            display: inline-flex;
+        .offline-note {
+            display: flex;
             align-items: center;
-            gap: 0.4rem;
+            gap: 0.35rem;
         }
 
-        /* ── Floating PWA Install Banner ────────────────── */
-        .install-prompt-banner {
-            display: none;
-            position: fixed;
-            bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 2rem);
-            max-width: 420px;
-            background: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(245, 158, 11, 0.3);
-            color: #f8fafc;
-            padding: 0.75rem 1rem;
-            border-radius: 20px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
-            z-index: 1000;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.75rem;
-            animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
         }
 
-        @keyframes slide-up {
-            from { transform: translate(-50%, 80px); opacity: 0; }
-            to { transform: translate(-50%, 0); opacity: 1; }
-        }
-
-        .install-prompt-text {
-            font-size: 12px;
-            color: #cbd5e1;
-            line-height: 1.35;
-        }
-
-        .install-action-btn {
-            background: #f59e0b;
-            color: #090d16;
-            border: none;
-            padding: 0.45rem 0.85rem;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: background 0.2s;
-        }
-        .install-action-btn:hover {
-            background: #fbbf24;
-        }
-
-        @media all and (display-mode: standalone), (display-mode: fullscreen) {
-            #pwa-install-banner,
-            #installPromptBanner,
-            .ghost-install-btn {
-                display: none !important;
+        /* ── Responsive ───────────────────────── */
+        @media (max-width: 640px) {
+            .top-navbar-inner {
+                padding: 0 0.9rem;
+                height: 50px;
             }
-        }
-
-        /* ── Responsive ─────────────────────────────────── */
-        @media (max-width: 768px) {
-            #navInstallBtn,
-            .ghost-install-btn,
-            #pwa-install-banner,
-            .install-prompt-banner {
-                display: none !important;
-            }
-            .top-navbar-wrap {
-                padding: 0 0.65rem;
-                top: 8px;
-            }
-            .hero-viewport {
-                padding: 1.75rem 1rem 1.5rem;
-            }
-            .landing-sponsor-section {
-                margin: 0 auto 1.5rem;
-                padding: 0 1rem;
-            }
-            .stats-strip {
-                grid-template-columns: repeat(2, 1fr);
-                margin-bottom: 0;
-            }
-            .footer-grid {
-                grid-template-columns: 1fr;
-                gap: 1.5rem;
-                padding-top: 2rem;
-            }
-            .btn-row {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .primary-launch-btn,
-            .apk-download-btn {
+            .nav-btn { height: 32px; padding: 0 0.85rem; font-size: 0.8rem; }
+            .nav-btn-support { padding: 0 0.95rem; }
+            .hero-viewport { padding: 5vh 0.9rem 1.5rem; min-height: auto; }
+            .hero-title { font-size: clamp(1.75rem, 10vw, 2.6rem); }
+            .launch-btn, .install-btn {
                 width: 100%;
+                min-width: auto;
             }
-            .cta-inner {
-                flex-direction: column;
-                align-items: flex-start;
-            }
+            .btn-row { flex-direction: column; align-items: stretch; }
+            .install-row { flex-direction: column; align-items: stretch; }
+            .install-row .install-btn { width: 100%; }
+            .stats-strip { padding: 0.75rem 0.9rem; gap: 0.75rem; }
+            .stat { gap: 0.25rem; }
+            .num { font-size: 1.1rem; }
+            .label { font-size: 0.7rem; }
+            .capability-list li { padding: 0.8rem 0; }
         }
 
         @media (max-width: 480px) {
-            #navInstallBtn,
-            .ghost-install-btn {
-                display: none !important;
-            }
-            .status-badge {
-                display: none;
-            }
+            .nav-actions { gap: 0.35rem; }
+            .nav-btn { padding: 0 0.65rem; font-size: 0.75rem; }
+            .nav-btn-support { padding: 0 0.8rem; }
         }
 
-        /* ── Student Feedback Modal ────────────────────── */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
+
+        /* ── Student Feedback Modal ───────────── */
         .feedback-trigger-btn {
             background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #e2e8f0;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
             padding: 0.42rem 0.85rem;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 600;
+            border-radius: var(--radius-control);
+            font-size: 0.875rem;
+            font-weight: 500;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .feedback-trigger-btn i {
-            color: #f59e0b;
-            font-size: 13px;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
         }
         .feedback-trigger-btn:hover {
-            background: rgba(245, 158, 11, 0.12);
-            border-color: rgba(245, 158, 11, 0.35);
-            color: #fbbf24;
-            transform: translateY(-1px);
+            border-color: var(--border-hover);
+            color: var(--text);
+            background: var(--surface-hover);
         }
 
         .feedback-modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(6, 10, 20, 0.75);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            background: rgba(6, 10, 20, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             z-index: 5000;
             display: flex;
             align-items: center;
@@ -1519,68 +868,66 @@
             padding: 16px;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.25s ease;
+            transition: opacity 0.2s ease;
         }
         .feedback-modal-overlay.open {
             opacity: 1;
             pointer-events: auto;
         }
         .feedback-modal-card {
-            background: #0d1527;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-card);
             width: 100%;
             max-width: 440px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
             overflow: hidden;
-            transform: scale(0.95);
-            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: scale(0.98);
+            transition: transform 0.2s ease;
         }
         .feedback-modal-overlay.open .feedback-modal-card {
             transform: scale(1);
         }
         .feedback-modal-header {
-            padding: 18px 20px 14px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 16px 18px 12px;
+            border-bottom: 1px solid var(--border);
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
         .feedback-modal-title {
             font-size: 16px;
-            font-weight: 800;
-            color: #ffffff;
+            font-weight: 700;
+            color: var(--text);
             display: flex;
             align-items: center;
             gap: 8px;
         }
-        .feedback-modal-title i {
-            color: #f59e0b;
-        }
+        .feedback-modal-title i { color: var(--accent); }
         .feedback-modal-close {
-            background: rgba(255, 255, 255, 0.08);
-            border: none;
-            color: #94a3b8;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
             width: 32px;
             height: 32px;
-            border-radius: 50%;
+            border-radius: 8px;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             font-size: 15px;
-            transition: all 0.2s;
+            transition: all 0.15s;
         }
         .feedback-modal-close:hover {
-            color: #fff;
-            background: rgba(255, 255, 255, 0.15);
+            color: var(--text);
+            border-color: var(--border-hover);
         }
         .feedback-modal-body {
-            padding: 18px 20px 22px;
+            padding: 16px 18px 20px;
         }
         .feedback-modal-desc {
             font-size: 13px;
-            color: #94a3b8;
+            color: var(--text-secondary);
             margin-bottom: 16px;
             line-height: 1.45;
         }
@@ -1588,15 +935,15 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
         .feedback-type-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
             padding: 10px 8px;
-            border-radius: 12px;
-            font-size: 12px;
+            border-radius: var(--radius-control);
+            font-size: 11px;
             font-weight: 600;
             cursor: pointer;
             text-align: center;
@@ -1604,71 +951,60 @@
             flex-direction: column;
             align-items: center;
             gap: 6px;
-            transition: all 0.2s ease;
+            transition: border-color 0.15s, color 0.15s, background-color 0.15s;
         }
-        .feedback-type-btn i {
-            font-size: 14px;
-        }
+        .feedback-type-btn i { font-size: 14px; margin-bottom: 2px; }
         .feedback-type-btn.active {
-            background: rgba(245, 158, 11, 0.15);
-            border-color: #f59e0b;
-            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
         }
         .feedback-textarea {
             width: 100%;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-control);
             padding: 12px 14px;
-            color: #fff;
+            color: var(--text);
             font-size: 13.5px;
             font-family: inherit;
-            outline: none;
             resize: none;
             height: 96px;
             margin-bottom: 12px;
-            transition: border-color 0.2s;
+            transition: border-color 0.15s;
         }
-        .feedback-textarea:focus {
-            border-color: #f59e0b;
-        }
+        .feedback-textarea:focus { border-color: var(--accent); }
         .feedback-contact-input {
             width: 100%;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-control);
             padding: 10px 14px;
-            color: #fff;
+            color: var(--text);
             font-size: 13px;
             font-family: inherit;
-            outline: none;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
+            transition: border-color 0.15s;
         }
-        .feedback-contact-input:focus {
-            border-color: #f59e0b;
-        }
+        .feedback-contact-input:focus { border-color: var(--accent); }
         .feedback-submit-btn {
             width: 100%;
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: #090d16;
+            background: var(--accent);
+            color: var(--text-on-accent);
             border: none;
             padding: 13px;
-            border-radius: 12px;
+            border-radius: var(--radius-control);
             font-size: 14.5px;
-            font-weight: 800;
+            font-weight: 700;
             font-family: inherit;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
-            transition: all 0.2s;
+            transition: background-color 0.15s;
         }
-        .feedback-submit-btn:hover {
-            background: #fbbf24;
-            transform: translateY(-1px);
-        }
+        .feedback-submit-btn:hover { background: var(--accent-hover); }
         .feedback-success-msg {
             display: none;
             text-align: center;
@@ -1682,18 +1018,63 @@
         .feedback-success-msg h4 {
             font-size: 16px;
             font-weight: 800;
-            color: #fff;
+            color: var(--text);
             margin-bottom: 6px;
         }
         .feedback-success-msg p {
             font-size: 13px;
-            color: #94a3b8;
+            color: var(--text-secondary);
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .hero-inner, .stats-strip, .pulse-item {
-                animation: none;
-                transition: none;
+        /* ── Floating PWA Install Prompt Banner ── */
+        .install-prompt-banner {
+            display: none;
+            position: fixed;
+            bottom: max(1.25rem, env(safe-area-inset-bottom, 1.25rem));
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 2rem);
+            max-width: 420px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.85rem 1rem;
+            border-radius: var(--radius-card);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .install-prompt-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.35;
+        }
+        .install-prompt-text strong { color: var(--text); }
+
+        .install-action-btn {
+            background: var(--accent);
+            color: var(--text-on-accent);
+            border: none;
+            padding: 0.45rem 0.9rem;
+            border-radius: var(--radius-control);
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.15s;
+        }
+        .install-action-btn:hover { background: var(--accent-hover); }
+
+        @media all and (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+            .apk-download-btn,
+            #apk-download-btn,
+            #pwa-install-banner,
+            #installPromptBanner {
+                display: none !important;
             }
         }
     </style>
@@ -1702,117 +1083,87 @@
     -->
 </head>
 <body>
-    <!-- Ambient spatial background with radial top glow and telemetry grid -->
-    <div class="ambient-canvas"></div>
-
     <div class="app-shell">
         <!-- Top Navigation Bar -->
-        <div class="top-navbar-wrap">
-            <header class="top-navbar">
-                <a href="/index.html" class="brand-link" aria-label="USTED NAV Home">
-                    <img src="/logo.png" alt="USTED Crest" class="nav-logo-icon">
-                    <span class="nav-brand-text">
-                        USTED NAV
-                        <span class="nav-version-badge">2.0</span>
-                    </span>
+        <header class="top-navbar">
+            <div class="top-navbar-inner">
+                <a href="/" class="brand" aria-label="USTED NAV Home">
+                    <img src="/logo.png" alt="USTED NAV" class="brand-mark">
+                    <span class="brand-name">USTED NAV</span>
                 </a>
                 <div class="nav-actions">
-                    <div class="status-badge" title="Offline vector data cached and ready">
-                        <span class="status-dot"></span>
-                        <span>Campus OS Active</span>
-                    </div>
-                    <button class="feedback-trigger-btn" onclick="openStudentFeedbackModal()" aria-label="Give feedback">
-                        <i class="fas fa-comment-dots"></i>
-                        <span>Feedback</span>
-                    </button>
-                    <button id="navInstallBtn" class="ghost-install-btn" aria-label="Install USTED NAV PWA">
-                        <i class="fas fa-download"></i>
-                        <span>Install</span>
-                    </button>
-                    <a href="/map.html" class="nav-map-btn">
-                        <i class="fas fa-map-location-dot"></i>
-                        Open Map
-                    </a>
+                    <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="nav-btn nav-btn-support" aria-label="Support USTED NAV">Support ☕</a>
+                    <button class="feedback-trigger-btn" onclick="openStudentFeedbackModal()" aria-label="Give feedback">Feedback</button>
+                    <a href="/map.html" class="nav-btn nav-btn-map" aria-label="Open campus map">Open Map</a>
                 </div>
-            </header>
-        </div>
+            </div>
+        </header>
 
         <!-- Hero -->
         <main>
             <section class="hero-viewport">
                 <div class="hero-inner">
-                    <span class="campus-pill-badge">
-                        <i class="fas fa-location-dot"></i>
-                        USTED Kumasi Campus Map <span class="version-tag">&bull; v2.0</span>
-                    </span>
-                    <h1 class="hero-title">
-                        Find your way around <span class="title-gradient">USTED Kumasi</span>
-                    </h1>
-                    <p class="hero-subtitle">
-                        Find lecture rooms, halls, offices, and get easy walking directions &mdash; works completely offline without mobile data.
-                    </p>
+                    <span class="hero-kicker">USTED Kumasi &bull; Campus Map</span>
+                    <h1 class="hero-title">Find your way around <strong>USTED Kumasi</strong></h1>
+                    <p class="hero-subtitle">Offline walking directions to lecture rooms, halls, and offices across campus. Search any building or room and follow step-by-step footpaths &mdash; no mobile data needed.</p>
 
                     <!-- Role-Based Fast Tracks -->
-                    <div class="role-selector-wrap">
-                        <div class="role-selector-label">
-                            <i class="fas fa-user-circle" style="color:#f59e0b;"></i> Who are you?
-                        </div>
-                        <div class="role-pills-row" id="rolePillsRow">
-                            <button type="button" class="role-pill-btn active" data-role="all" data-placeholder="Search lecture hall, block, office...">
+                    <div class="role-selector">
+                        <span class="role-label">Who are you?</span>
+                        <div class="role-pills" id="rolePillsRow">
+                            <button type="button" class="role-pill active" data-role="all" data-placeholder="Search lecture hall, block, office...">
                                 <i class="fas fa-compass"></i> Explore All
                             </button>
-                            <button type="button" class="role-pill-btn" data-role="freshman" data-placeholder="Search Hostels, Admin, Auditorium...">
+                            <button type="button" class="role-pill" data-role="freshman" data-placeholder="Search Hostels, Admin, Auditorium...">
                                 <i class="fas fa-graduation-cap"></i> Freshman
                             </button>
-                            <button type="button" class="role-pill-btn" data-role="continuing" data-placeholder="Search ROB Block, NLB, NFB...">
+                            <button type="button" class="role-pill" data-role="continuing" data-placeholder="Search ROB Block, NLB, NFB...">
                                 <i class="fas fa-user-graduate"></i> Continuing Student
                             </button>
-                            <button type="button" class="role-pill-btn" data-role="visitor" data-placeholder="Search Visitor parking, Admin, Main Gate...">
+                            <button type="button" class="role-pill" data-role="visitor" data-placeholder="Search Visitor parking, Admin, Main Gate...">
                                 <i class="fas fa-car"></i> Visitor / Parent
                             </button>
                         </div>
                     </div>
 
-                    <!-- Spotlight Quick Search Container -->
-                    <div class="search-container" id="searchContainer">
-                        <form action="map.html" method="GET" class="search-form" id="landingSearchForm">
-                            <div class="search-input-wrap">
-                                <span class="search-icon-left">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                    </svg>
-                                </span>
-                                <input
-                                    type="text"
-                                    name="q"
-                                    id="landingQuickSearch"
-                                    placeholder="Search lecture hall, block, office..."
-                                    autocomplete="off"
-                                    class="search-input"
-                                    aria-label="Search campus location or hall"
-                                >
-                                <button type="submit" class="search-submit-btn" aria-label="Launch search">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                                        <polyline points="12 5 19 12 12 19"></polyline>
-                                    </svg>
-                                </button>
-                            </div>
-
-                            <!-- Realtime Suggestions Palette -->
-                            <div class="search-suggestions-palette" id="searchSuggestions">
-                                <div class="suggestions-header">
-                                    <span>Popular Campus Destinations</span>
-                                    <span style="font-size:10px;color:#94a3b8;"><kbd style="background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;">Enter</kbd> to launch</span>
-                                </div>
-                                <div id="suggestionsList">
-                                    <!-- Populated by JavaScript -->
-                                </div>
-                            </div>
+                    <!-- Spotlight Quick Search -->
+                    <div class="search-wrap" id="searchContainer">
+                        <form action="map.html" method="GET" class="search-field" id="landingSearchForm">
+                            <span class="search-icon-left">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                            </span>
+                            <input
+                                type="text"
+                                name="q"
+                                id="landingQuickSearch"
+                                placeholder="Search lecture hall, block, office..."
+                                autocomplete="off"
+                                class="search-input"
+                                aria-label="Search campus location or hall"
+                            >
+                            <button type="submit" class="search-submit" aria-label="Launch search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </button>
                         </form>
 
-                        <div class="quick-chips-row" id="quickChipsRow">
+                        <!-- Realtime Suggestions Palette -->
+                        <div class="search-suggestions-palette" id="searchSuggestions">
+                            <div class="suggestions-header">
+                                <span>Popular Campus Destinations</span>
+                                <span style="font-size:10px;color:var(--text-muted);"><kbd style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;border:1px solid var(--border);">Enter</kbd> to launch</span>
+                            </div>
+                            <div id="suggestionsList">
+                                <!-- Populated by JavaScript -->
+                            </div>
+                        </div>
+
+                        <div class="quick-chips" id="quickChipsRow">
                             <a href="map.html?q=Lecture%20Hall" class="quick-chip"><i class="fas fa-graduation-cap"></i> Lecture Halls</a>
                             <a href="map.html?q=Hall" class="quick-chip"><i class="fas fa-hotel"></i> Halls &amp; Hostels</a>
                             <a href="map.html?q=Library" class="quick-chip"><i class="fas fa-book"></i> Main Library</a>
@@ -1823,174 +1174,85 @@
                         </div>
                     </div>
 
-                    <!-- Primary & Secondary Actions -->
+                    <!-- Primary Launch Action -->
                     <div class="btn-row">
-                        <a href="/map.html" class="primary-launch-btn">
+                        <a href="/map.html" class="launch-btn">
                             <svg style="width:17px;height:17px;" viewBox="0 0 24 24">
                                 <path fill="currentColor" d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
                             </svg>
-                            Launch 2.0 Campus Map
-                        </a>
-
-                        <a href="/download/ustednav.apk" download="ustednav.apk" id="apk-download-btn" class="apk-download-btn">
-                            <svg style="width:16px;height:16px;color:#34d399;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                <polyline points="7 10 12 15 17 10"/>
-                                <line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                            <span>Download Android APK</span>
+                            Launch Campus Map
                         </a>
                     </div>
                 </div>
             </section>
 
-            <!-- Themed Community Sponsor Section -->
-            <section class="landing-sponsor-section" aria-label="Community Sponsor">
-                <div class="landing-sponsor-card">
-                    <div class="landing-sponsor-header">
-                        <div class="landing-sponsor-label-wrap">
-                            <span class="landing-sponsor-badge"><i class="fas fa-heart" style="margin-right:4px;color:#f59e0b;"></i> Community Sponsor</span>
-                            <span class="landing-sponsor-note">Small ads help keep USTED NAV 100% free &amp; maintained for students</span>
-                        </div>
-                    </div>
-                    <div class="landing-sponsor-body">
-                        <div id="container-d4e68266dae7182fec784e124a7c3c5d"></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Stats Strip -->
+            <!-- Campus stats strip -->
             <section class="stats-strip" aria-label="Campus coverage statistics">
-                <div class="stat-cell">
-                    <span class="stat-num">47</span>
-                    <span class="stat-label">Campus Buildings</span>
-                </div>
-                <div class="stat-cell">
-                    <span class="stat-num">96</span>
-                    <span class="stat-label">Offices &amp; Rooms</span>
-                </div>
-                <div class="stat-cell">
-                    <span class="stat-num">100%</span>
-                    <span class="stat-label">Works Offline</span>
-                </div>
-                <div class="stat-cell">
-                    <span class="stat-num">&lt; 1s</span>
-                    <span class="stat-label">Instant Directions</span>
-                </div>
+                <span class="stat"><span class="num">47</span><span class="label">Buildings</span></span>
+                <span class="sep">&middot;</span>
+                <span class="stat"><span class="num">96</span><span class="label">Rooms &amp; Offices</span></span>
+                <span class="sep">&middot;</span>
+                <span class="stat"><span class="num">100%</span><span class="label">Offline</span></span>
+                <span class="sep">&middot;</span>
+                <span class="stat"><span class="num">&lt;1s</span><span class="label">Routing</span></span>
             </section>
 
-            <!-- 2.0 Flagship Capabilities Grid -->
+            <!-- Capabilities (editorial list) -->
             <section class="section" aria-labelledby="features-title">
                 <div class="section-head">
-                    <span class="section-eyebrow">USTED NAV 2.0</span>
-                    <h2 class="section-title" id="features-title">Built for easy walking on campus</h2>
-                    <p class="section-sub">No internet needed. Find any hall, room, or office with simple walking steps.</p>
+                    <span class="section-eyebrow">What the map does</span>
+                    <h2 class="section-title" id="features-title">Built for walking on campus</h2>
+                    <p class="section-sub">No internet needed. Find any hall, room, or office with clear walking steps.</p>
                 </div>
-                <div class="showcase-grid">
-                    <div class="showcase-card">
-                        <span class="showcase-badge"><i class="fas fa-bolt"></i> Offline</span>
-                        <div class="showcase-icon-box"><i class="fas fa-cloud-arrow-down"></i></div>
-                        <h3>Works Without Data</h3>
-                        <p>The whole map saves to your phone on your first visit. Use it anywhere on campus, even when network is bad.</p>
-                    </div>
-                    <div class="showcase-card">
-                        <span class="showcase-badge"><i class="fas fa-person-walking"></i> Directions</span>
-                        <div class="showcase-icon-box"><i class="fas fa-route"></i></div>
-                        <h3>Step-by-Step Walking</h3>
-                        <p>See clear walking paths, helpful landmarks along the way, and your remaining walking time.</p>
-                    </div>
-                    <div class="showcase-card">
-                        <span class="showcase-badge"><i class="fas fa-wheelchair"></i> Easy Paths</span>
-                        <div class="showcase-icon-box"><i class="fas fa-universal-access"></i></div>
-                        <h3>Stair-Free Routes</h3>
-                        <p>Easily avoid stairs when carrying heavy bags or looking for wheelchair-friendly walkways.</p>
-                    </div>
-                    <div class="showcase-card">
-                        <span class="showcase-badge"><i class="fas fa-users-viewfinder"></i> Directory</span>
-                        <div class="showcase-icon-box"><i class="fas fa-address-book"></i></div>
-                        <h3>Find Lecturers &amp; Offices</h3>
-                        <p>Search lecturer names, departments, and offices to see their exact room and floor.</p>
-                    </div>
-                </div>
+                <ul class="capability-list">
+                    <li>
+                        <span class="cap-title">Offline-First Map</span>
+                        <p>The full campus map and routing graph load once and run entirely on your device &mdash; no mobile data needed while you're on campus.</p>
+                    </li>
+                    <li>
+                        <span class="cap-title">Step-by-Step Footpaths</span>
+                        <p>Turn-by-turn walking directions with landmarks, entrances, and your estimated walking time.</p>
+                    </li>
+                    <li>
+                        <span class="cap-title">Stair-Free Access</span>
+                        <p>Accessibility-aware routes that avoid stairs when you're carrying bags or need a step-free path.</p>
+                    </li>
+                    <li>
+                        <span class="cap-title">Staff &amp; Room Directory</span>
+                        <p>Search lecturer names, departments, and offices to see the exact building, floor, and room.</p>
+                    </li>
+                </ul>
             </section>
 
-            <!-- How It Works -->
-            <section class="section" aria-labelledby="how-title">
-                <div class="section-head">
-                    <span class="section-eyebrow">How It Works</span>
-                    <h2 class="section-title" id="how-title">Get there in 3 simple steps</h2>
-                </div>
-                <div class="steps-row">
-                    <div class="step-card">
-                        <span class="step-num">01</span>
-                        <h3>Search</h3>
-                        <p>Type any hall, office, or lecturer name into the search bar.</p>
-                    </div>
-                    <div class="step-card">
-                        <span class="step-num">02</span>
-                        <h3>See It on the Map</h3>
-                        <p>The map shows you the building, entrance, and how far away it is.</p>
-                    </div>
-                    <div class="step-card">
-                        <span class="step-num">03</span>
-                        <h3>Start Walking</h3>
-                        <p>Tap Start Walking and follow the footpath directly to the door.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- CTA Band -->
-            <section class="cta-band">
-                <div class="cta-inner">
-                    <div class="cta-copy">
-                        <h2>Try USTED NAV 2.0 on Your Phone</h2>
-                        <p>Add it to your home screen or download the Android app for quick 1-tap navigation anytime.</p>
-                    </div>
-                    <div class="cta-actions">
-                        <a href="/map.html" class="cta-btn-solid">
-                            <i class="fas fa-map-location-dot"></i>
-                            Open Map
-                        </a>
-                        <a href="https://wa.me/?text=Check%20out%20USTED%20NAV%202.0%20%E2%80%94%20the%20campus%20map%20%26%20room%20finder%20for%20USTED%20Kumasi%3A%20https%3A%2F%2Fwww.ustednav.app%2F%3Futm_source%3Dwhatsapp%26utm_medium%3Dshare%26utm_campaign%3Dshare_loop" target="_blank" rel="noopener" class="cta-btn-ghost">
-                            <i class="fab fa-whatsapp"></i>
-                            Share with a Friend
-                        </a>
-                    </div>
-                </div>
-            </section>
+            <!-- PWA install / Android APK download row -->
+            <div class="install-row">
+                <span class="install-label">Install USTED NAV</span>
+                <a href="/download/ustednav.apk" download="ustednav.apk" id="apk-download-btn" class="install-btn">Download Android APK</a>
+                <span class="install-hint">Works offline once installed.</span>
+            </div>
         </main>
 
         <!-- Footer -->
         <footer class="site-footer">
-            <div class="footer-grid">
+            <div class="footer-inner">
                 <div class="footer-brand">
-                    <div class="footer-logo-row">
-                        <img src="/logo.png" alt="">
-                        <span class="footer-name">USTED NAV</span>
-                    </div>
-                    <p>Free offline campus map and room finder for USTED Kumasi.</p>
+                    <img src="/logo.png" alt="" class="footer-mark">
+                    <span class="footer-name">USTED NAV</span>
                 </div>
-                <div class="footer-col">
-                    <h4>Map &amp; Info</h4>
-                    <ul>
-                        <li><a href="/map.html">Open Map</a></li>
-                        <li><a href="/about.html">About</a></li>
-                        <li><a href="/guide.html">Campus Guide</a></li>
-                    </ul>
-                </div>
-                <div class="footer-col">
-                    <h4>Help &amp; App</h4>
-                    <ul>
-                        <li><a href="javascript:void(0)" onclick="openStudentFeedbackModal()">Give Feedback / Request Place</a></li>
-                        <li><a href="/privacy/">Privacy Policy</a></li>
-                        <li><a href="https://wa.me/?text=Check%20out%20USTED%20NAV%20%E2%80%94%20free%20offline%20campus%20map%20%26%20room%20finder%20for%20USTED%20Kumasi%3A%20https%3A%2F%2Fwww.ustednav.app%2F%3Futm_source%3Dwhatsapp%26utm_medium%3Dshare%26utm_campaign%3Dshare_loop" target="_blank" rel="noopener">Share with Friends</a></li>
-                        <li><a href="/download/ustednav.apk" download="ustednav.apk">Download Android App</a></li>
-                    </ul>
-                </div>
+                <nav class="footer-nav" aria-label="Footer Navigation">
+                    <a href="/map.html">Open Map</a>
+                    <a href="/about.html">About</a>
+                    <a href="/guide.html">Campus Guide</a>
+                    <a href="/directory/">Campus Directory</a>
+                    <a href="/privacy/">Privacy Policy</a>
+                    <a href="javascript:void(0)" onclick="openStudentFeedbackModal()">Give Feedback</a>
+                    <a href="/download/ustednav.apk" download="ustednav.apk">Download Android APK</a>
+                </nav>
+                <p class="builder-note">Built solo at USTED. Keep the map free &amp; domain alive &rarr; <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer">Support ☕</a></p>
             </div>
             <div class="footer-bottom">
                 <span>&copy; 2026 KINGENIOUS. USTED Kumasi Campus Navigation.</span>
-                <span class="offline-note"><span class="status-dot"></span> Works offline</span>
+                <span class="offline-note"><span class="dot"></span> Works offline</span>
             </div>
         </footer>
     </div>
@@ -1999,29 +1261,9 @@
     <div id="pwa-install-banner" class="install-prompt-banner">
         <div class="install-prompt-text">
             <strong>Install USTED NAV</strong>
-            <p class="pwa-banner-text" style="font-size:11px;color:#94a3b8;margin:2px 0 0 0;">Add to home screen for 1-tap offline map launch.</p>
+            <p class="pwa-banner-text" style="font-size:11px;color:var(--text-muted);margin:2px 0 0 0;">Add to home screen for 1-tap offline map launch.</p>
         </div>
         <button id="bannerInstallBtn" class="install-action-btn">Install App</button>
-    </div>
-
-    <!-- Mobile Floating Indoor Navigation Poll Pill -->
-    <div id="floatingIndoorPoll" class="floating-indoor-poll" role="dialog" aria-label="Campus Feature Survey">
-        <div class="floating-poll-header">
-            <div class="floating-poll-title-wrap">
-                <span class="floating-poll-tag">New Feature Poll</span>
-                <span>ROB Indoor Floor Navigation?</span>
-            </div>
-            <button class="floating-poll-close" onclick="dismissIndoorPoll()" aria-label="Dismiss survey">&times;</button>
-        </div>
-        <p class="floating-poll-sub">We're developing turn-by-turn indoor room maps for ROB Block. Would you use indoor navigation?</p>
-        <div class="floating-poll-actions">
-            <button class="floating-poll-btn floating-poll-btn-yes" onclick="submitIndoorPoll('yes')">
-                <i class="fas fa-thumbs-up"></i> Yes, I need it!
-            </button>
-            <button class="floating-poll-btn floating-poll-btn-no" onclick="submitIndoorPoll('no')">
-                <i class="fas fa-thumbs-down"></i> Outdoor is enough
-            </button>
-        </div>
     </div>
 
     <!-- Student Feedback Modal Dialog -->
@@ -2036,10 +1278,8 @@
             </div>
             <div class="feedback-modal-body">
                 <div id="feedbackFormContent">
-                    <p class="feedback-modal-desc">
-                        Help us improve USTED NAV 2.0! Tell us what building, lecture room, or feature you want added or changed.
-                    </p>
-                    
+                    <p class="feedback-modal-desc">Help us improve USTED NAV! Tell us what building, lecture room, or feature you want added or changed.</p>
+
                     <div class="feedback-type-selector">
                         <button type="button" class="feedback-type-btn active" data-type="add_place" onclick="selectFeedbackType(this, 'add_place')">
                             <i class="fas fa-map-pin"></i>
@@ -2056,7 +1296,7 @@
                     </div>
 
                     <textarea id="feedbackMessageInput" class="feedback-textarea" placeholder="Tell us what needs to be added, fixed, or removed..."></textarea>
-                    
+
                     <input type="text" id="feedbackContactInput" class="feedback-contact-input" placeholder="Your WhatsApp / Phone (Optional, so we update you)">
 
                     <button type="button" class="feedback-submit-btn" onclick="submitStudentFeedback()">
@@ -2104,7 +1344,6 @@
         const apkBtn = document.getElementById('apk-download-btn'); // Target the "Download Android App" element
         const pwaBanner = document.getElementById('pwa-install-banner') || document.getElementById('installPromptBanner'); // Target the bottom "Install USTED NAV" banner
         const bannerBtn = document.getElementById('bannerInstallBtn');
-        const navBtn = document.getElementById('navInstallBtn');
 
         // Check if opened inside standalone PWA / TWA / Android app wrapper
         const isStandalone =
@@ -2126,7 +1365,6 @@
         function hideAllInstallPrompts() {
             if (apkBtn) apkBtn.style.display = 'none';
             if (pwaBanner) pwaBanner.style.display = 'none';
-            if (navBtn) navBtn.style.display = 'none';
         }
 
         // If currently opened via Android mobile app, or launched standalone, or previously installed
@@ -2159,7 +1397,7 @@
                 pwaBanner.style.display = 'flex';
                 const subtitle = pwaBanner.querySelector('.pwa-banner-text') || pwaBanner.querySelector('p');
                 if (subtitle) {
-                    subtitle.textContent = "Tap Share ⎋ and select 'Add to Home Screen'";
+                    subtitle.textContent = "Tap Share &rarr; and select 'Add to Home Screen'";
                 }
                 const installBtn = pwaBanner.querySelector('button');
                 if (installBtn) installBtn.style.display = 'none'; // iOS does not support programmatic beforeinstallprompt
@@ -2197,7 +1435,6 @@
                 deferredPrompt = e;
                 // Keep the bottom sticky banner hidden on index.html by default to preserve clean card/footer
                 if (pwaBanner) pwaBanner.style.display = 'none';
-                if (navBtn && window.innerWidth >= 768) navBtn.style.display = 'inline-flex';
             });
 
             const triggerPrompt = async () => {
@@ -2207,64 +1444,15 @@
                 console.log(`PWA Prompt Outcome: ${outcome}`);
                 deferredPrompt = null;
                 if (pwaBanner) pwaBanner.style.display = 'none';
-                if (navBtn) navBtn.style.display = 'none';
             };
 
             if (bannerBtn) bannerBtn.addEventListener('click', triggerPrompt);
-            if (navBtn) navBtn.addEventListener('click', triggerPrompt);
         }
 
-        // --- 3. MOBILE FLOATING INDOOR NAVIGATION POLL ---
-        (function initIndoorPoll() {
-            const hasVotedOrDismissed = localStorage.getItem('voted_indoor_rob') || localStorage.getItem('dismissed_indoor_poll');
-            const pollEl = document.getElementById('floatingIndoorPoll');
-            if (!pollEl || hasVotedOrDismissed) return;
-
-            // Reveal after 2.5 seconds so user first sees the landing page
-            setTimeout(() => {
-                pollEl.classList.add('show');
-            }, 2500);
-
-            window.submitIndoorPoll = function(vote) {
-                localStorage.setItem('voted_indoor_rob', vote);
-                if (window.CampusTelemetry && typeof window.CampusTelemetry.track === 'function') {
-                    window.CampusTelemetry.track('indoor_nav_vote', {
-                        building: 'ROB',
-                        vote: vote,
-                        source: 'landing_pill'
-                    });
-                } else if (typeof gtag === 'function') {
-                    gtag('event', 'indoor_nav_vote', {
-                        building: 'ROB',
-                        vote: vote,
-                        source: 'landing_pill'
-                    });
-                }
-
-                pollEl.innerHTML = `
-                    <div class="floating-poll-success">
-                        <i class="fas fa-check-circle"></i>
-                        <span>Thanks for the feedback! Vote recorded.</span>
-                    </div>
-                `;
-
-                setTimeout(() => {
-                    pollEl.classList.remove('show');
-                    setTimeout(() => pollEl.remove(), 400);
-                }, 2200);
-            };
-
-            window.dismissIndoorPoll = function() {
-                localStorage.setItem('dismissed_indoor_poll', 'true');
-                pollEl.classList.remove('show');
-                setTimeout(() => pollEl.remove(), 400);
-            };
-        })();
-
-        // --- 4. USTEDNAV 2.0 INTERACTIVE ENGINE ---
-        (function initUstedNav2Engine() {
+        // --- 4. CAMPUS SEARCH & QUICK ACTIONS ENGINE ---
+        (function initUstedNavEngine() {
             // A. Role-Based Quick Profile Selector
-            const roleButtons = document.querySelectorAll('.role-pill-btn');
+            const roleButtons = document.querySelectorAll('.role-pill');
             const searchInput = document.getElementById('landingQuickSearch');
             const quickChipsRow = document.getElementById('quickChipsRow');
 
@@ -2343,18 +1531,18 @@
             function renderSuggestions(filterText = '') {
                 if (!suggestionsList) return;
                 const q = filterText.trim().toLowerCase();
-                const matches = q === '' 
-                    ? destinationDirectory.slice(0, 5) 
-                    : destinationDirectory.filter(d => 
-                        d.title.toLowerCase().includes(q) || 
-                        d.sub.toLowerCase().includes(q) || 
+                const matches = q === ''
+                    ? destinationDirectory.slice(0, 5)
+                    : destinationDirectory.filter(d =>
+                        d.title.toLowerCase().includes(q) ||
+                        d.sub.toLowerCase().includes(q) ||
                         d.category.toLowerCase().includes(q)
                       ).slice(0, 5);
 
                 if (matches.length === 0) {
                     suggestionsList.innerHTML = `
-                        <div style="padding:14px;font-size:12px;color:#94a3b8;text-align:center;">
-                            Press <strong style="color:#fbbf24;">Enter</strong> to search the map for "${filterText}"
+                        <div style="padding:14px;font-size:12px;color:var(--text-muted);text-align:center;">
+                            Press <strong style="color:var(--accent);">Enter</strong> to search the map for "${filterText}"
                         </div>
                     `;
                     return;
