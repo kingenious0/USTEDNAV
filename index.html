@@ -788,6 +788,11 @@
             .footer-inner { flex-direction: column; align-items: flex-start; gap: 16px; }
             .footer-links { flex-wrap: wrap; }
         }
+        @media (max-width: 768px) {
+            /* Stats summary card -> balanced 2x2 grid on mobile */
+            .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; align-items: stretch; }
+            .stat { text-align: center; align-items: center; }
+        }
         @media (max-width: 640px) {
             .container { padding: 0 16px; }
             .site-header { padding: 16px 0; }
