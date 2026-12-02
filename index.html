@@ -523,9 +523,9 @@
             padding: 0 2rem;
             border-radius: var(--radius);
             background: var(--gold);
-            color: #000000;
+            color: #0B0D10;
             font-family: var(--font-heading);
-            font-weight: 700;
+            font-weight: 600;
             font-size: 16px;
             transition: background-color 0.15s;
             margin-top: 8px;
@@ -537,6 +537,14 @@
             width: 18px;
             height: 18px;
             fill: currentColor;
+        }
+        /* Subtle single-line trust caption below primary launch action */
+        .trust-caption {
+            font-size: 12.5px;
+            color: #9CA3AF;
+            margin-top: 12px;
+            line-height: 1.4;
+            text-align: center;
         }
 
         /* ── STATS STRIP ── */
@@ -611,7 +619,7 @@
         /* ── FEATURE CARDS ── */
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 20px;
         }
         .feature-card {
@@ -772,7 +780,6 @@
 
         /* ── Responsive ── */
         @media (max-width: 900px) {
-            .features-grid { grid-template-columns: 1fr; }
             .stats { flex-direction: column; align-items: flex-start; gap: 16px; }
             .install-banner { flex-direction: column; align-items: flex-start; padding: 24px; }
             .install-actions { width: 100%; }
@@ -800,7 +807,7 @@
             .launch-btn { width: 100%; margin-top: 6px; padding: 0 1rem; font-size: 15px; }
             .section { margin-bottom: 64px; }
             .section-title { font-size: 30px; }
-            .features-grid { gap: 14px; }
+            .features-grid { grid-template-columns: 1fr; gap: 14px; }
             .feature-card { padding: 18px; gap: 10px; }
             .feature-title { font-size: 16px; }
             .install-banner { margin-bottom: 64px; padding: 22px; }
@@ -1135,25 +1142,26 @@
                 </svg>
                 Launch campus map
             </a>
+            <p class="trust-caption">Trusted by 11,000+ USTED students &middot; 103K+ routes &amp; searches since Oct 2026</p>
         </section>
 
         <!-- Stats strip -->
         <section class="stats" aria-label="Campus coverage statistics">
             <div class="stat">
+                <span class="num">11,000+</span>
+                <span class="label">Active users</span>
+            </div>
+            <div class="stat">
+                <span class="num">103K+</span>
+                <span class="label">Routes &amp; searches</span>
+            </div>
+            <div class="stat">
                 <span class="num">47</span>
-                <span class="label">Buildings</span>
+                <span class="label">Campus buildings</span>
             </div>
             <div class="stat">
                 <span class="num">96</span>
                 <span class="label">Rooms &amp; offices</span>
-            </div>
-            <div class="stat">
-                <span class="num">100%</span>
-                <span class="label">Works offline</span>
-            </div>
-            <div class="stat">
-                <span class="num">&lt;1s</span>
-                <span class="label">Routing</span>
             </div>
         </section>
 
