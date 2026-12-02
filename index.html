@@ -1002,6 +1002,34 @@
             font-size: 13px;
             color: var(--muted);
         }
+
+        /* ── NAVBAR LAYOUT & BUTTONS ── */
+        .site-header { width: 100%; max-width: 100%; }
+        .header-inner { width: 100%; max-width: var(--container); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+        .brand { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; }
+        .brand-name { white-space: nowrap; }
+        .nav-links { display: flex; align-items: center; gap: 24px; white-space: nowrap; }
+        .nav-links a { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .nav-actions { display: flex; align-items: center; gap: 10px; white-space: nowrap; flex-shrink: 0; }
+        .btn-open-map, .btn-support { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; height: 40px; border-radius: var(--radius-sm); font-family: var(--font-heading); font-size: 14px; transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+        .btn-open-map { background: #E5A93C; color: #0B0D10; font-weight: 600; padding: 0 1.5rem; border: 1px solid transparent; }
+        .btn-open-map:hover { background: #F5B324; }
+        .btn-support { background: rgba(255, 255, 255, 0.06); color: #F3F4F6; font-weight: 600; padding: 0 1.25rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 9999px; }
+        .btn-support:hover { background: rgba(245, 179, 36, 0.10); border-color: rgba(245, 179, 36, 0.45); color: #F3F4F6; }
+        .menu-toggle { display: none; flex-direction: column; justify-content: center; gap: 5px; width: 40px; height: 40px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: transparent; cursor: pointer; flex-shrink: 0; }
+        .menu-toggle span { display: block; width: 100%; height: 2px; background: var(--text); border-radius: 2px; transition: transform 0.2s, opacity 0.2s; }
+        .menu-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+        .menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+        .menu-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+        @media (max-width: 900px) {
+            .menu-toggle { display: flex; }
+            .nav-links { display: none; position: absolute; top: calc(100% + 8px); left: 16px; right: 16px; flex-direction: column; align-items: stretch; gap: 0; padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45); z-index: 200; white-space: normal; }
+            .nav-links.open { display: flex; }
+            .nav-links a { padding: 12px 14px; width: 100%; border-radius: var(--radius-sm); white-space: nowrap; }
+            .nav-links a:hover { background: rgba(255, 255, 255, 0.04); }
+            .site-header { position: sticky; top: 0; z-index: 300; background: var(--bg); }
+            .header-inner { position: relative; }
+        }
     </style>
     <!-- Adsterra Popunder (Zone: 31876114) [DISABLED]
     <script data-cfasync="false" src="https://abscloud.org/1/dabe37d85a57a013fe7eab3b6a90a161"></script>
@@ -1016,13 +1044,18 @@
                     <img src="/logo.png" alt="USTED NAV" class="brand-mark">
                     <span class="brand-name">USTED NAV</span>
                 </a>
-                <nav class="nav-links" aria-label="Primary navigation">
+                <nav class="nav-links" id="primaryNav" aria-label="Primary navigation">
                     <a href="/guide.html">Campus Guide</a>
                     <a href="/directory/">Directory</a>
-                    <a href="javascript:void(0)" onclick="openStudentFeedbackModal()">Feedback</a>
+                    <a href="javascript:void(0)" onclick="openStudentFeedbackModal(); closeMobileNav();">Feedback</a>
+                </nav>
+                <div class="nav-actions">
                     <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="btn-support" aria-label="Support USTED NAV">Support ☕</a>
                     <a href="/map.html" class="btn-open-map" aria-label="Open campus map">Open Map</a>
-                </nav>
+                </div>
+                <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primaryNav">
+                    <span></span><span></span><span></span>
+                </button>
             </div>
         </header>
 
@@ -1589,8 +1622,31 @@
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeStudentFeedbackModal();
+                closeMobileNav();
             }
         });
+    </script>
+    <script>
+        // --- Mobile nav menu toggle ---
+        (function initMobileNav() {
+            var toggle = document.getElementById('menuToggle');
+            var nav = document.getElementById('primaryNav');
+            if (!toggle || !nav) return;
+            toggle.addEventListener('click', function () {
+                var open = nav.classList.toggle('open');
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            });
+            nav.addEventListener('click', function (e) {
+                if (e.target.closest('a')) closeMobileNav();
+            });
+        })();
+        window.closeMobileNav = function () {
+            var toggle = document.getElementById('menuToggle');
+            var nav = document.getElementById('primaryNav');
+            if (nav) nav.classList.remove('open');
+            if (toggle) { toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open menu'); }
+        };
     </script>
 </body>
 </html>
