@@ -5548,7 +5548,9 @@
 
     // Sponsored slot (Adsterra) — injected below the action buttons of place-detail
     // sheets only (search results / building taps). Never shown on the map itself.
+    // [DISABLED] Adsterra sponsored/notification ads turned off; code retained, not working.
     function injectSheetAd(root) {
+        return; // no-op: Adsterra ad injection disabled (not deleted)
         try {
             if (!root) return;
             // Place-detail sheets only: they have both a place header and action buttons

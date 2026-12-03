@@ -390,7 +390,10 @@ self.addEventListener('periodicsync', event => {
 });
 
 // ── PUSH NOTIFICATIONS ──
+// [DISABLED] Notification rendering turned off (notification-format ads / push no-op). Code retained, not working.
 self.addEventListener('push', event => {
+    // Original (retained, disabled): no notification is shown.
+    /*
     const title = 'USTED Nav';
     const options = {
         body: event.data ? event.data.text() : 'Campus updates and room navigation are ready.',
@@ -398,6 +401,8 @@ self.addEventListener('push', event => {
         badge: '/icons/icon-192.png'
     };
     event.waitUntil(self.registration.showNotification(title, options));
+    */
+    // Intentionally no-op: do not display any notification.
 });
 
 self.addEventListener('notificationclick', event => {
