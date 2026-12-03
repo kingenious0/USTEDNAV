@@ -20,7 +20,8 @@ class IndoorNavigator {
     // Navigation Origin & Destination State
     this.originNodeId = 'entrance_main';
     this.destinationId = null;
-    this.activeRoute = null; // { path, totalMeters }
+    this.activeRoute = null;
+    document.body.classList.remove('route-active'); // { path, totalMeters }
     this.activeManeuvers = [];
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
@@ -133,6 +134,7 @@ class IndoorNavigator {
     this.setupCategoryRail();
     this.updateVoiceToggleUI();
     this.setupEventListeners();
+    this.setupRedesignUI();
     this.setupMotionAndOrientation();
     await this.loadFloorData();
     this.buildGraph();
@@ -173,24 +175,26 @@ class IndoorNavigator {
   // ─── CATEGORY FILTER RAIL ────────────────────────────────────
 
   setupCategoryRail() {
-    if (!this.categoryChips) return;
-    const chips = this.categoryChips.querySelectorAll('.cat-chip');
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        const cat = chip.getAttribute('data-category') || chip.getAttribute('data-cat') || 'all';
-        this.filterByCategory(cat);
+    const bind = (rootSel, itemSel) => {
+      document.querySelectorAll(`${rootSel} ${itemSel}`).forEach(chip => {
+        chip.addEventListener('click', () => {
+          const cat = chip.getAttribute('data-category') || chip.getAttribute('data-cat') || 'all';
+          this.filterByCategory(cat);
+        });
       });
-    });
+    };
+    bind('#categoryChips', '.map-tab, .cat-chip');
+    bind('#mobileCategoryChips', '.m-chip');
   }
 
   filterByCategory(cat) {
     this.activeCategory = cat;
-    if (this.categoryChips) {
-      this.categoryChips.querySelectorAll('.cat-chip').forEach(btn => {
-        const btnCat = btn.getAttribute('data-category') || btn.getAttribute('data-cat') || 'all';
-        btn.classList.toggle('active', btnCat === cat);
-      });
-    }
+    document.querySelectorAll('.map-tab, .m-chip, .cat-chip').forEach(btn => {
+      const btnCat = btn.getAttribute('data-category') || btn.getAttribute('data-cat') || 'all';
+      const active = btnCat === cat;
+      btn.classList.toggle('active', active);
+      if (btn.classList.contains('map-tab')) btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
 
     if (!this.layers.category) return;
     this.layers.category.innerHTML = '';
@@ -1179,6 +1183,7 @@ class IndoorNavigator {
     }
 
     this.activeRoute = routeResult;
+    document.body.classList.toggle('route-active', !!routeResult);
 
     // 1. Compute Turn Maneuvers with Bearings
     this.activeManeuvers = this.computeRouteManeuvers(routeResult.path);
@@ -1294,10 +1299,9 @@ class IndoorNavigator {
 
     let padL, padR, padT, padB;
     if (wide) {
-      const panel = document.getElementById('sidePanel');
-      padL = (panel && panel.classList.contains('open')) ? panel.offsetWidth + 24 : 24;
-      padR = 76;            // bottom-right control stack
-      padT = 96;            // search + tabs
+      padL = 24;   // panel is flex sibling; viewport already excludes it
+      padR = 84;   // bottom-right control stack
+      padT = 132;  // search + tabs overlay
       padB = 48;
     } else {
       padL = 16; padR = 72;  // control stack right
@@ -1611,29 +1615,31 @@ class IndoorNavigator {
   showDetailSheet(room) {
     if (!this.detailSheet) return;
 
-    let iconClass = 'fa-door-open';
     let typeName = 'Room';
-    if (room.type === 'lecture') {
-      iconClass = 'fa-chalkboard-user';
-      typeName = 'Lecture Hall';
-    } else if (room.type === 'office') {
-      iconClass = 'fa-briefcase';
-      typeName = 'Faculty Office';
-    } else if (room.type === 'washroom') {
-      iconClass = 'fa-restroom';
-      typeName = 'Washroom Facility';
+    if (room.type === 'lecture') typeName = 'Lecture hall';
+    else if (room.type === 'office') typeName = 'Faculty office';
+    else if (room.type === 'washroom') typeName = 'Washroom facility';
+
+    const floorName = (this.floorData && this.floorData.floorName) ? this.floorData.floorName : 'Ground Floor';
+    const title = room.label; // never shorten/abbreviate
+    const subtitle = `${typeName} · ${floorName}`;
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('sheetTitle', title);
+    setTxt('sheetSubtitle', subtitle);
+    setTxt('mobileSheetTitle', title);
+    setTxt('mobileFloorMeta', floorName);
+
+    const crumb = document.getElementById('spBreadcrumb');
+    if (crumb) crumb.textContent = `USTED NAV / ROB / ${floorName.toUpperCase()}`;
+
+    // Entrance hint: only if data provides a nearby landmark/description
+    const hint = document.getElementById('entranceHint');
+    if (hint) {
+      const origin = this.entranceMap[this.originNodeId];
+      const h = origin && (origin.hint || origin.description || origin.landmark || '');
+      hint.textContent = h ? h : '';
     }
-
-    document.getElementById('sheetTitle').textContent = room.label;
-    document.getElementById('sheetSubtitle').textContent = `${typeName} • Ground Floor`;
-    document.getElementById('sheetIcon').innerHTML = `<i class="fas ${iconClass}"></i>`;
-
-    // Update Dual-Node Route Planner
-    const originLabel = this.getNodeLabel(this.originNodeId);
-    const pOrigin = document.getElementById('plannerOriginName');
-    const pDest = document.getElementById('plannerDestName');
-    if (pOrigin) pOrigin.textContent = originLabel;
-    if (pDest) pDest.textContent = room.label;
 
     this.updateSheetActionButtons(room.id);
 
@@ -1642,43 +1648,51 @@ class IndoorNavigator {
   }
 
   updateSheetActionButtons(roomId) {
-    if (this.btnSetAsOrigin) {
-      const isCurrentOrigin = (roomId === this.originNodeId);
-      this.btnSetAsOrigin.className = `btn-sheet-origin ${isCurrentOrigin ? 'is-current' : ''}`;
-      this.btnSetAsOrigin.innerHTML = `
-        <i class="fas fa-location-crosshairs"></i>
-        <span>${isCurrentOrigin ? 'Starting Spot' : 'Set As Start'}</span>
-      `;
-    }
+    const isCurrentOrigin = (roomId === this.originNodeId);
+    const isCurrentDest = (roomId === this.destinationId && this.isNavigating);
 
-    if (this.btnSetAsDest) {
-      const isCurrentDest = (roomId === this.destinationId && this.isNavigating);
-      this.btnSetAsDest.innerHTML = `
-        <i class="fas fa-diamond-turn-right"></i>
-        <span>${isCurrentDest ? 'Resume Live Walk' : 'Start Live Walk'}</span>
-      `;
+    if (this.btnSetAsOrigin) {
+      this.btnSetAsOrigin.classList.toggle('is-current', isCurrentOrigin);
+      this.btnSetAsOrigin.innerHTML = `<i class="fas fa-location-crosshairs"></i><span>${isCurrentOrigin ? 'Starting Spot' : 'Set As Start'}</span>`;
     }
+    const mOrigin = document.getElementById('mobileSetOriginBtn');
+    if (mOrigin) mOrigin.innerHTML = `<i class="fas fa-location-crosshairs"></i> ${isCurrentOrigin ? 'Starting Spot' : 'Set As Start'}`;
+
+    const destLabel = isCurrentDest ? 'Resume live walk' : 'Start live walk';
+    if (this.btnSetAsDest) {
+      this.btnSetAsDest.innerHTML = `<i class="fas fa-person-walking"></i><span id="btnDestText">${destLabel}</span>`;
+    }
+    const mDest = document.getElementById('mobileStartWalkBtn');
+    if (mDest) mDest.innerHTML = `<i class="fas fa-person-walking"></i><span>${destLabel}</span>`;
   }
 
   updateRouteMetrics(meters, seconds, path) {
-    const distanceEl = document.getElementById('metricDistance');
-    const timeEl = document.getElementById('metricTime');
-    const stepsListEl = document.getElementById('turnStepsList');
+    const walkText = seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('metricDistance', `${meters} m`);
+    setTxt('metricTime', walkText);
+    setTxt('mobileMetricDistance', `${meters} m`);
+    setTxt('mobileMetricTime', `${walkText} walk`);
 
-    if (distanceEl) distanceEl.textContent = `${meters} m`;
-    if (timeEl) timeEl.textContent = seconds < 60 ? `~${seconds}s` : `~${Math.round(seconds / 60)} min`;
+    const maneuvers = this.activeManeuvers || [];
+    const stepCount = maneuvers.length;
+    setTxt('turnStepsCount', `${stepCount} STEP${stepCount === 1 ? '' : 'S'}`);
+    setTxt('mobileStepsCount', `${stepCount} STEP${stepCount === 1 ? '' : 'S'}`);
 
-    if (!stepsListEl || !this.activeManeuvers) return;
-
-    stepsListEl.innerHTML = this.activeManeuvers.map((m, idx) => `
-      <div class="step-row ${idx === this.currentManeuverIndex ? 'active' : ''}">
-        <div class="step-num"><i class="fas ${m.icon}"></i></div>
-        <div class="step-text">
-          <div style="font-weight: 600;">${m.turnText}</div>
-          <div style="font-size: 11px; color: var(--muted);">${m.meters > 0 ? `${m.meters} m` : 'Destination'}</div>
+    const render = (listEl) => {
+      if (!listEl) return;
+      listEl.innerHTML = maneuvers.map((m, idx) => `
+        <div class="step-row ${idx === this.currentManeuverIndex ? 'active' : ''} ${idx < this.currentManeuverIndex ? 'passed' : ''}">
+          <div class="step-num"><i class="fas ${m.icon}"></i></div>
+          <div class="step-text">
+            <div style="font-weight: 600;">${m.turnText}</div>
+            <div style="font-size: 11px; color: var(--muted);">${m.meters > 0 ? `${m.meters} m` : 'Destination'}</div>
+          </div>
         </div>
-      </div>
-    `).join('');
+      `).join('');
+    };
+    render(document.getElementById('turnStepsList'));
+    render(document.getElementById('mobileTurnStepsList'));
   }
 
   // ─── GESTURES & VIEWPORT CONTROLS ─────────────────────────────
@@ -2088,6 +2102,92 @@ class IndoorNavigator {
       if (d < bestD) { bestD = d; best = ent; }
     });
     return best;
+  }
+
+  setupRedesignUI() {
+    // Fit route / Whole floor
+    document.getElementById('fitRouteBtn')?.addEventListener('click', () => {
+      if (this.activeRoute) this.fitToRoute(true); else this.fitToScreen(true);
+    });
+    document.getElementById('fitFloorBtn')?.addEventListener('click', () => this.fitToScreen(true));
+    document.getElementById('recenterBtn')?.addEventListener('click', () => this.fitToScreen(true), { capture: true });
+
+    // Desktop more menu
+    const moreBtn = document.getElementById('spMoreBtn');
+    const moreMenu = document.getElementById('spMoreMenu');
+    moreBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = moreMenu?.classList.toggle('open');
+      moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', () => { moreMenu?.classList.remove('open'); moreBtn?.setAttribute('aria-expanded','false'); });
+    document.getElementById('spFullPlanBtn')?.addEventListener('click', () => { this.fitToScreen(true); moreMenu?.classList.remove('open'); });
+    document.getElementById('mobileFullPlanBtn')?.addEventListener('click', () => this.fitToScreen(true));
+
+    // Mobile set-as-start mirrors main button
+    document.getElementById('mobileSetOriginBtn')?.addEventListener('click', () => {
+      if (this.inspectedRoomId) this.setOrigin(this.inspectedRoomId, true);
+    });
+
+    // Mobile start walk mirrors main button
+    document.getElementById('mobileStartWalkBtn')?.addEventListener('click', () => {
+      if (this.inspectedRoomId) {
+        this.setDestination(this.inspectedRoomId, true);
+        this.setNavMode(true);
+      }
+    });
+
+    // Mobile sheet: Steps toggle & drag
+    const sheet = this.detailSheet;
+    const stepsBtn = document.getElementById('sheetStepsBtn');
+    const setExpanded = (on) => {
+      if (!sheet) return;
+      sheet.classList.toggle('expanded', !!on);
+      stepsBtn?.setAttribute('aria-expanded', on ? 'true' : 'false');
+      const icon = stepsBtn?.querySelector('i');
+      if (icon) icon.className = on ? 'fas fa-chevron-down' : 'fas fa-chevron-up';
+      if (stepsBtn) stepsBtn.childNodes[0].textContent = on ? 'Hide steps ' : 'Steps ';
+      if (this.activeRoute) this.fitToRoute(true);
+    };
+    stepsBtn?.addEventListener('click', () => setExpanded(!sheet?.classList.contains('expanded')));
+    // drag handle
+    const handle = document.getElementById('sheetHandle');
+    let drag = null;
+    handle?.addEventListener('pointerdown', (e) => {
+      drag = { y: e.clientY, expanded: sheet.classList.contains('expanded') };
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle?.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dy = drag.y - e.clientY;
+      if (dy > 30) setExpanded(true);
+      if (dy < -30) setExpanded(false);
+    });
+    handle?.addEventListener('pointerup', () => { drag = null; });
+
+    // Mobile search mirrors desktop search
+    const mInput = document.getElementById('mobileSearchInput');
+    const mClear = document.getElementById('mobileSearchClear');
+    const mList = document.getElementById('mobileAutocomplete');
+    const syncToMobile = (q) => { if (mInput && mInput.value !== q) mInput.value = q; mClear?.classList.toggle('visible', !!q); };
+    const syncToDesktop = (q) => { if (this.searchInput && this.searchInput.value !== q) { this.searchInput.value = q; this.searchInput.dispatchEvent(new Event('input',{bubbles:true})); } };
+    mInput?.addEventListener('input', (e) => { mClear?.classList.toggle('visible', !!e.target.value); syncToDesktop(e.target.value); });
+    mClear?.addEventListener('click', () => { if (mInput) mInput.value=''; mClear.classList.remove('visible'); syncToDesktop(''); this.searchClearBtn?.click(); });
+    // mirror desktop results into mobile list
+    if (this.autocompleteList && mList) {
+      const obs = new MutationObserver(() => { mList.innerHTML = this.autocompleteList.innerHTML; mList.classList.toggle('open', this.autocompleteList.classList.contains('open')); mList.querySelectorAll('.autocomplete-item').forEach(item => { item.addEventListener('click', () => { const id = item.getAttribute('data-id'); this.setDestination(id, true); const label = this.roomMap[id]?.label||''; if (mInput) mInput.value = label; if (this.searchInput) this.searchInput.value = label; mList.classList.remove('open'); this.autocompleteList.classList.remove('open'); }); }); });
+      obs.observe(this.autocompleteList, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    // keep mobile input in sync when desktop changes
+    this.searchInput?.addEventListener('input', (e) => syncToMobile(e.target.value));
+
+    // Mobile floor pill (single-floor now, but floor-agnostic)
+    document.getElementById('mobileFloorPill')?.addEventListener('click', () => {
+      // If multiple floors exist, cycle/open; for now just recenter
+      const floors = (this.buildingData && this.buildingData.floors) ? this.buildingData.floors : [];
+      if (floors.length > 1) { /* future: floor picker */ }
+      else { this.fitToScreen(true); }
+    });
   }
 }
 

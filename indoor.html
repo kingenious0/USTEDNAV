@@ -8,293 +8,255 @@
   <meta name="author" content="KINGENIOUS">
   <meta name="theme-color" content="#F4F1EA">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
-
-  <!-- Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-  <!-- Indoor Stylesheet (DM Sans / DM Mono self-hosted inside) -->
-  <link rel="stylesheet" href="indoor/indoor-viewer.css?v=3.1.0">
+  <link rel="stylesheet" href="indoor/indoor-viewer.css?v=3.2.0">
 </head>
 <body>
 
-  <div class="indoor-app">
+  <div class="indoor-app" id="indoorApp">
 
-    <!-- ─── TOP BAR (Google Maps Pill Search Style - 100% Matching map.html) ─── -->
-    <div class="top-bar" id="topBar">
-      <div class="search-bar">
-        <a href="map.html" class="search-back-btn" title="Back to Outdoor Campus Map" aria-label="Back to Campus Map">
-          <i class="fas fa-arrow-left"></i>
-        </a>
-        <input type="text" id="indoorSearchInput" placeholder="Search rooms, offices, washrooms in ROB..." autocomplete="off" spellcheck="false">
-        <div class="search-action-btns">
-          <button class="search-clear-btn" id="searchClearBtn" title="Clear Search" aria-label="Clear">
-            <i class="fas fa-xmark"></i>
-          </button>
-          <button class="voice-toggle-btn" id="btnVoiceToggle" title="Toggle Voice Guidance" aria-label="Toggle Voice">
-            <i class="fas fa-volume-high" id="voiceToggleIcon"></i>
-          </button>
-          <button class="search-icon-btn" id="searchSearchBtn" aria-label="Search">
-            <i class="fas fa-magnifying-glass"></i>
-          </button>
+    <!-- ═══ DESKTOP SIDE PANEL (>=900px) ═══ -->
+    <aside class="side-panel" id="sidePanel" aria-label="Room directions panel">
+      <div class="sp-top">
+        <div class="sp-breadcrumb">
+          <a href="map.html" class="sp-back" aria-label="Back to campus map">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+          </a>
+          <span class="sp-crumb" id="spBreadcrumb">USTED NAV / ROB / GROUND FLOOR</span>
         </div>
 
-        <!-- Live Autocomplete Dropdown matching outdoor search results -->
-        <div class="search-results autocomplete-dropdown" id="autocompleteDropdown"></div>
-      </div>
-    </div>
-
-    <!-- ─── TOP DISCOVERY BAR: QUICK CATEGORY RAIL ─────────────── -->
-    <div class="category-rail" id="categoryRail">
-      <div class="category-chips-scroll" id="categoryChips">
-        <button class="cat-chip active" data-category="all">
-          <i class="fas fa-layer-group"></i>
-          <span>All</span>
-        </button>
-        <button class="cat-chip" data-category="washroom">
-          <i class="fas fa-restroom" style="color: #10b981;"></i>
-          <span>Washrooms</span>
-        </button>
-        <button class="cat-chip" data-category="entrance">
-          <i class="fas fa-door-open" style="color: #f59e0b;"></i>
-          <span>Entrances</span>
-        </button>
-        <button class="cat-chip" data-category="faculty">
-          <i class="fas fa-briefcase" style="color: #6366f1;"></i>
-          <span>Offices</span>
-        </button>
-        <button class="cat-chip" data-category="lecture">
-          <i class="fas fa-chalkboard-user" style="color: #0ea5e9;"></i>
-          <span>Lecture Rooms</span>
-        </button>
-      </div>
-
-      <!-- Quick Origin Indicator Pill -->
-      <div class="origin-pill-dock" id="originChip" title="Click to choose a different starting point">
-        <i class="fas fa-location-dot" style="color: #10b981;"></i>
-        <span id="originChipLabel">From: Main Entrance</span>
-        <i class="fas fa-chevron-down" style="font-size: 9px; opacity: 0.6;"></i>
-      </div>
-    </div>
-
-    <!-- ─── LIVE ACTIVE MANEUVER HUD CARD (Walk-With-Me Turn Guidance) ─── -->
-    <div class="active-maneuver-card" id="activeManeuverCard" aria-live="polite">
-      <div class="maneuver-icon-wrap" id="maneuverIconWrap">
-        <i class="fas fa-person-walking" id="maneuverIcon"></i>
-      </div>
-      <div class="maneuver-details">
-        <div class="maneuver-primary" id="maneuverPrimary">Walk along corridor</div>
-        <div class="maneuver-secondary" id="maneuverSecondary">Toward destination</div>
-        <div class="maneuver-progress-bar">
-          <div class="maneuver-progress-fill" id="maneuverProgressFill" style="width: 0%;"></div>
-        </div>
-      </div>
-      <div class="maneuver-actions">
-        <button class="btn-step-simulate" id="btnStepSimulate" title="Take a Step (0.7m)" aria-label="Take a step">
-          <i class="fas fa-shoe-prints"></i>
-          <span>Step</span>
-        </button>
-        <button class="btn-walk-toggle" id="btnWalkToggle" title="Auto-Walk Simulation" aria-label="Toggle Auto-Walk">
-          <i class="fas fa-play" id="walkToggleIcon"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- ─── MAP CONTROLS (Bottom-Right Vertical Stack) ──────────────── -->
-    <div class="fabs" id="fabs">
-      <!-- Floor switcher: only floors that exist in data (Ground today) -->
-      <div class="floor-switcher" id="floorSwitcher" role="group" aria-label="Floor selector"></div>
-
-      <!-- Recenter / Fit Plan -->
-      <button class="fab" id="recenterBtn" title="Re-center on Plan" aria-label="Recenter Map">
-        <i class="fas fa-location-crosshairs"></i>
-      </button>
-
-      <!-- Zoom Control Pill -->
-      <div class="zoom-ctrl">
-        <button class="zoom-btn" id="zoomInBtn" title="Zoom In" aria-label="Zoom In">
-          <i class="fas fa-plus"></i>
-        </button>
-        <button class="zoom-btn" id="zoomOutBtn" title="Zoom Out" aria-label="Zoom Out">
-          <i class="fas fa-minus"></i>
-        </button>
-      </div>
-
-      <!-- Live Compass — readout appears only once the heading is rotated -->
-      <button class="fab fab-compass" id="compassFab" title="Live Heading & Orientation" aria-label="Compass heading">
-        <i class="fas fa-compass" id="compassIcon"></i>
-        <span class="compass-readout" id="compassReadout">0° N</span>
-      </button>
-
-      <!-- Fullscreen FAB -->
-      <button class="fab" id="fullscreenBtn" onclick="toggleFullscreen()" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
-        <i class="fas fa-expand"></i>
-      </button>
-    </div>
-
-    <!-- ─── PLAN LEGEND (real tints used by the floor data) ──────────── -->
-    <div class="plan-legend" id="planLegend" aria-hidden="true">
-      <span class="legend-item"><span class="swatch s-lecture"></span>Lecture</span>
-      <span class="legend-item"><span class="swatch s-office"></span>Office</span>
-      <span class="legend-item"><span class="swatch s-washroom"></span>Washroom</span>
-      <span class="legend-item"><span class="swatch s-corridor"></span>Corridor</span>
-      <span class="legend-item"><span class="swatch s-route"></span>Route</span>
-    </div>
-
-    <!-- ─── INTERACTIVE MAP VIEWPORT ──────────────────────────── -->
-    <main id="mapViewport" class="map-viewport">
-      <div id="mapSvgContainer" class="map-svg-container">
-        <svg id="indoorSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
-      </div>
-    </main>
-
-    <!-- ─── DISCOVERY MODE: ROOM SELECTION DETAIL SHEET ────────── -->
-    <div class="sheet" id="detailSheet">
-      <div class="sheet-handle" id="sheetHandle"></div>
-      <div class="sheet-content">
-        <div class="sheet-header">
-          <div class="sheet-left">
-            <div id="sheetIcon" class="sheet-icon-box">
-              <i class="fas fa-door-open"></i>
-            </div>
-            <div class="sheet-title-box">
-              <h3 id="sheetTitle">Room 24 Entrance 1</h3>
-              <p id="sheetSubtitle">Lecture Hall • Ground Floor</p>
-            </div>
-          </div>
-          <button id="sheetCloseBtn" class="sheet-close-btn" title="Close Panel" aria-label="Close">
-            <i class="fas fa-xmark"></i>
-          </button>
+        <div class="sp-dest-block">
+          <p class="sp-eyebrow" id="spEyebrow">ROOM DIRECTIONS</p>
+          <h1 class="sp-title" id="sheetTitle">Select a room</h1>
+          <p class="sp-subtitle" id="sheetSubtitle">Search or tap a room on the plan</p>
         </div>
 
-        <!-- Route Planner Strip -->
-        <div class="route-planner-strip" id="routePlannerStrip">
-          <div class="planner-row planner-origin-row" id="btnChangeOrigin" title="Tap to change origin">
-            <div class="planner-dot origin-dot"></div>
-            <div class="planner-label-wrap">
-              <span class="planner-sub">STARTING FROM</span>
-              <span class="planner-name" id="plannerOriginName">Main Entrance</span>
-            </div>
-            <i class="fas fa-pen-to-square planner-edit-icon"></i>
-          </div>
-          <div class="planner-divider-line"></div>
-          <div class="planner-row planner-dest-row">
-            <div class="planner-dot dest-dot"></div>
-            <div class="planner-label-wrap">
-              <span class="planner-sub">DESTINATION</span>
-              <span class="planner-name" id="plannerDestName">Select room</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Entrance Picker (dynamic, real entrances from floor data) -->
-        <div class="entrance-picker" data-entrance-picker>
-          <div class="entrance-picker-label">STARTING FROM</div>
+        <div class="entrance-picker" data-entrance-picker id="spEntrancePicker">
+          <div class="entrance-picker-label">WHICH DOOR DID YOU COME IN THROUGH?</div>
           <div class="entrance-pick-row" data-entrance-pick-row></div>
+          <p class="entrance-hint" id="entranceHint"></p>
         </div>
 
-        <!-- Walking Metrics Strip -->
-        <div class="route-metrics" id="routeMetricsStrip">
-          <div class="metric-item">
-            <i class="fas fa-person-walking"></i>
-            <span id="metricDistance">0 m</span>
+        <div class="sp-stats" id="routeMetricsStrip">
+          <div class="sp-stat">
+            <div class="sp-stat-value" id="metricDistance">--</div>
+            <div class="sp-stat-label">Distance</div>
           </div>
-          <div class="metric-divider"></div>
-          <div class="metric-item">
-            <i class="fas fa-stopwatch"></i>
-            <span id="metricTime">0s walk</span>
+          <div class="sp-stat">
+            <div class="sp-stat-value" id="metricTime">--</div>
+            <div class="sp-stat-label">Walk</div>
           </div>
-        </div>
-
-        <!-- Primary Actions -->
-        <div class="sheet-actions dual-nav-actions">
-          <button class="btn-sheet-origin" id="btnSetAsOrigin" title="Set this location as your starting point">
-            <i class="fas fa-location-crosshairs"></i>
-            <span>Set As Start</span>
-          </button>
-          <button class="btn-sheet-dest" id="btnSetAsDest" title="Start Live Walk Guidance">
-            <i class="fas fa-diamond-turn-right"></i>
-            <span id="btnDestText">Start Live Walk</span>
-          </button>
-        </div>
-
-        <!-- Secondary Action Buttons -->
-        <div class="sheet-actions-secondary">
-          <button class="btn-secondary-link" onclick="copyShareLink()">
-            <i class="fas fa-share-nodes"></i> Share Link
-          </button>
-          <button class="btn-secondary-link" onclick="window.indoorNav.fitToScreen(true)">
-            <i class="fas fa-expand"></i> Full Plan
-          </button>
-        </div>
-
-        <!-- Turn-by-Turn Checklist Drawer -->
-        <div class="turn-steps-container" id="turnStepsContainer">
-          <div class="turn-steps-header">
-            <span>Route Steps</span>
-            <span id="turnStepsCount" class="badge-steps-count">0 legs</span>
-          </div>
-          <div id="turnStepsList" class="turn-steps-list"></div>
         </div>
       </div>
+
+      <div class="sp-steps" id="spSteps">
+        <div class="sp-steps-head">
+          <span class="sp-steps-title">Directions</span>
+          <span class="sp-steps-count" id="turnStepsCount">0 STEPS</span>
+        </div>
+        <div class="turn-steps-list" id="turnStepsList" aria-live="polite"></div>
+      </div>
+
+      <div class="sp-footer">
+        <button class="sp-btn-primary" id="btnSetAsDest" type="button">
+          <i class="fas fa-person-walking"></i>
+          <span id="btnDestText">Start live walk</span>
+        </button>
+        <button class="sp-btn-secondary" id="spShareBtn" type="button" onclick="copyShareLink()" aria-label="Share room link">
+          <i class="fas fa-share-nodes"></i><span class="sp-share-label">Share</span>
+        </button>
+        <div class="sp-footer-menu">
+          <button class="sp-btn-secondary sp-btn-icon" id="spMoreBtn" type="button" aria-label="More actions" aria-expanded="false">
+            <i class="fas fa-ellipsis"></i>
+          </button>
+          <div class="sp-more-menu" id="spMoreMenu">
+            <button class="sp-menu-item" id="btnSetAsOrigin" type="button"><i class="fas fa-location-crosshairs"></i><span>Set As Start</span></button>
+            <button class="sp-menu-item" id="spFullPlanBtn" type="button"><i class="fas fa-expand"></i><span>Full Plan</span></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ═══ MAP AREA ═══ -->
+    <div class="map-shell" id="mapShell">
+
+      <!-- Desktop top-left search + tabs -->
+      <div class="map-search-overlay desktop-only" id="desktopSearchOverlay">
+        <div class="map-search-bar">
+          <i class="fas fa-magnifying-glass map-search-icon" aria-hidden="true"></i>
+          <input type="text" id="indoorSearchInput" class="map-search-input" placeholder="Search rooms, offices, washrooms in ROB..." autocomplete="off" spellcheck="false" aria-label="Search rooms">
+          <button class="map-search-clear" id="searchClearBtn" type="button" aria-label="Clear search"><i class="fas fa-xmark"></i></button>
+          <button class="map-search-voice" id="btnVoiceToggle" type="button" aria-label="Toggle voice guidance" title="Toggle voice guidance"><i class="fas fa-volume-high" id="voiceToggleIcon"></i></button>
+        </div>
+        <div class="search-results autocomplete-dropdown" id="autocompleteDropdown" role="listbox"></div>
+        <div class="map-tabs" id="categoryChips" role="tablist" aria-label="Room categories">
+          <button class="map-tab active" data-category="all" role="tab" aria-selected="true">All</button>
+          <button class="map-tab" data-category="washroom" role="tab" aria-selected="false">Washrooms</button>
+          <button class="map-tab" data-category="entrance" role="tab" aria-selected="false">Entrances</button>
+          <button class="map-tab" data-category="faculty" role="tab" aria-selected="false">Offices</button>
+          <button class="map-tab" data-category="lecture" role="tab" aria-selected="false">Lecture Rooms</button>
+        </div>
+      </div>
+
+      <!-- Mobile top bar -->
+      <div class="mobile-topbar mobile-only" id="mobileTopbar">
+        <div class="mobile-search-bar">
+          <a href="map.html" class="m-btn" aria-label="Back to campus map"><i class="fas fa-arrow-left"></i></a>
+          <input type="text" id="mobileSearchInput" class="m-search-input" placeholder="Search ROB..." autocomplete="off" spellcheck="false" aria-label="Search rooms">
+          <button class="m-btn m-clear" id="mobileSearchClear" type="button" aria-label="Clear search"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="search-results autocomplete-dropdown mobile-ac" id="mobileAutocomplete" role="listbox"></div>
+        <div class="mobile-chips" id="mobileCategoryChips" role="tablist" aria-label="Room categories">
+          <button class="m-chip active" data-category="all" role="tab">All</button>
+          <button class="m-chip" data-category="washroom" role="tab">Washrooms</button>
+          <button class="m-chip" data-category="entrance" role="tab">Entrances</button>
+          <button class="m-chip" data-category="faculty" role="tab">Offices</button>
+          <button class="m-chip" data-category="lecture" role="tab">Lecture Rooms</button>
+        </div>
+      </div>
+
+      <!-- Mobile floor pill -->
+      <button class="floor-pill mobile-only" id="mobileFloorPill" type="button" aria-label="Ground floor. Change floor">
+        <span id="mobileFloorLabel">GF</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+
+      <!-- Live maneuver card (Live Walk only) -->
+      <div class="active-maneuver-card" id="activeManeuverCard" aria-live="polite">
+        <div class="maneuver-icon-wrap" id="maneuverIconWrap"><i class="fas fa-person-walking" id="maneuverIcon"></i></div>
+        <div class="maneuver-details">
+          <div class="maneuver-primary" id="maneuverPrimary">Walk along corridor</div>
+          <div class="maneuver-secondary" id="maneuverSecondary">Toward destination</div>
+          <div class="maneuver-progress-bar"><div class="maneuver-progress-fill" id="maneuverProgressFill" style="width:0%"></div></div>
+        </div>
+        <div class="maneuver-actions">
+          <button class="btn-step-simulate" id="btnStepSimulate" type="button" aria-label="Take a step"><i class="fas fa-shoe-prints"></i><span>Step</span></button>
+          <button class="btn-walk-toggle" id="btnWalkToggle" type="button" aria-label="Toggle auto-walk"><i class="fas fa-play" id="walkToggleIcon"></i></button>
+        </div>
+      </div>
+
+      <!-- Map viewport -->
+      <main id="mapViewport" class="map-viewport">
+        <div id="mapSvgContainer" class="map-svg-container">
+          <svg id="indoorSvg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </main>
+
+      <!-- Bottom-right controls -->
+      <div class="map-controls" id="mapControls">
+        <div class="ctrl-group floor-switcher" id="floorSwitcher" role="group" aria-label="Floor selector"></div>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="fitRouteBtn" type="button" aria-label="Fit route" title="Fit route"><i class="fas fa-route"></i></button>
+          <button class="ctrl-btn" id="fitFloorBtn" type="button" aria-label="Whole floor" title="Whole floor"><i class="fas fa-vector-square"></i></button>
+        </div>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="zoomInBtn" type="button" aria-label="Zoom in"><i class="fas fa-plus"></i></button>
+          <button class="ctrl-btn" id="zoomOutBtn" type="button" aria-label="Zoom out"><i class="fas fa-minus"></i></button>
+        </div>
+        <button class="ctrl-btn ctrl-btn-single" id="recenterBtn" type="button" aria-label="Recenter on plan" title="Recenter"><i class="fas fa-location-crosshairs"></i></button>
+        <button class="ctrl-btn ctrl-btn-single compass-fab" id="compassFab" type="button" aria-label="Compass heading"><i class="fas fa-compass" id="compassIcon"></i><span class="compass-readout" id="compassReadout">0° N</span></button>
+        <button class="ctrl-btn ctrl-btn-single desktop-only" id="fullscreenBtn" type="button" aria-label="Toggle fullscreen" onclick="toggleFullscreen()"><i class="fas fa-expand"></i></button>
+      </div>
+
+      <!-- Legend -->
+      <div class="plan-legend" id="planLegend" aria-hidden="true">
+        <span class="legend-item"><span class="swatch s-lecture"></span>Lecture rooms</span>
+        <span class="legend-item"><span class="swatch s-office"></span>Offices</span>
+        <span class="legend-item"><span class="swatch s-washroom"></span>Washrooms</span>
+        <span class="legend-item"><span class="swatch s-stairs"></span>Stairs</span>
+      </div>
+
+      <!-- Mobile bottom sheet -->
+      <div class="sheet mobile-only-sheet" id="detailSheet" aria-label="Room details">
+        <div class="sheet-handle" id="sheetHandle"><span></span></div>
+        <div class="sheet-inner">
+          <div class="sheet-compact" id="sheetCompact">
+            <div class="sheet-head-row">
+              <div class="sheet-head-left">
+                <div class="sheet-title" id="mobileSheetTitle">Select a room</div>
+                <div class="sheet-meta" id="mobileSheetMeta"><span id="mobileMetricDistance">--</span> · <span id="mobileMetricTime">--</span> · <span id="mobileFloorMeta">Ground floor</span></div>
+              </div>
+              <button class="sheet-steps-btn" id="sheetStepsBtn" type="button" aria-expanded="false">Steps <i class="fas fa-chevron-up"></i></button>
+            </div>
+            <div class="sheet-entry-label">STARTING FROM</div>
+            <div class="entrance-picker mobile-sheet-picker" data-entrance-picker id="mobileEntrancePicker">
+              <div class="entrance-pick-row" data-entrance-pick-row></div>
+            </div>
+            <div class="sheet-compact-actions">
+              <button class="m-primary-btn" id="mobileStartWalkBtn" type="button"><i class="fas fa-person-walking"></i><span>Start live walk</span></button>
+            </div>
+          </div>
+
+          <div class="sheet-expanded" id="sheetExpanded">
+            <div class="sp-steps-head"><span class="sp-steps-title">Directions</span><span class="sp-steps-count" id="mobileStepsCount">0 STEPS</span></div>
+            <div class="turn-steps-list" id="mobileTurnStepsList"></div>
+            <div class="sheet-secondary-actions">
+              <button class="sp-menu-item" id="mobileShareBtn" type="button" onclick="copyShareLink()"><i class="fas fa-share-nodes"></i> Share link</button>
+              <button class="sp-menu-item" id="mobileFullPlanBtn" type="button"><i class="fas fa-expand"></i> Full Plan</button>
+              <button class="sp-menu-item" id="mobileSetOriginBtn" type="button"><i class="fas fa-location-crosshairs"></i> Set As Start</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Walk dock -->
+      <div class="nav-walk-dock" id="navWalkDock" aria-live="polite">
+        <div class="walk-dock-handle" id="walkDockHandle"></div>
+        <div class="walk-dock-bar">
+          <div class="dock-left-metrics" id="dockMetricsTrigger">
+            <div class="dock-eta-row">
+              <span class="dock-primary-dist" id="dockRemainingDist">0 m</span>
+              <span class="dock-eta-dot">•</span>
+              <span class="dock-primary-time" id="dockRemainingTime">~0s</span>
+            </div>
+            <div class="dock-secondary-dest" id="dockDestLabel">Walk in progress</div>
+          </div>
+          <div class="dock-right-actions">
+            <button class="dock-action-btn" id="dockVoiceBtn" type="button" aria-label="Toggle voice"><i class="fas fa-volume-high" id="dockVoiceIcon"></i></button>
+            <button class="btn-dock-stop" id="btnStopNav" type="button" aria-label="Stop navigation"><i class="fas fa-xmark"></i><span>Exit</span></button>
+          </div>
+        </div>
+        <div class="walk-dock-expanded" id="walkDockExpanded">
+          <div class="dock-steps-title">Turn-by-Turn Guidance</div>
+          <div id="dockTurnStepsList" class="dock-turn-steps-list"></div>
+        </div>
+      </div>
+
     </div>
-
-    <!-- ─── ACTIVE NAVIGATION WALK HUD DOCK (Apple Maps Bottom Dock) ─── -->
-    <div class="nav-walk-dock" id="navWalkDock" aria-live="polite">
-      <div class="walk-dock-handle" id="walkDockHandle"></div>
-      <div class="walk-dock-bar">
-        <div class="dock-left-metrics" id="dockMetricsTrigger">
-          <div class="dock-eta-row">
-            <span class="dock-primary-dist" id="dockRemainingDist">0 m</span>
-            <span class="dock-eta-dot">•</span>
-            <span class="dock-primary-time" id="dockRemainingTime">~0s walk</span>
-          </div>
-          <div class="dock-secondary-dest" id="dockDestLabel">Walk in progress</div>
-        </div>
-        <div class="dock-right-actions">
-          <button class="dock-action-btn" id="dockVoiceBtn" title="Toggle Voice Prompts" aria-label="Toggle Voice">
-            <i class="fas fa-volume-high" id="dockVoiceIcon"></i>
-          </button>
-          <button class="btn-dock-stop" id="btnStopNav" title="End Navigation" aria-label="Stop Navigation">
-            <i class="fas fa-xmark"></i>
-            <span>Exit</span>
-          </button>
-        </div>
-      </div>
-      <!-- Expandable Steps Sheet when walking -->
-      <div class="walk-dock-expanded" id="walkDockExpanded">
-        <div class="dock-steps-title">Turn-by-Turn Guidance</div>
-        <div id="dockTurnStepsList" class="dock-turn-steps-list"></div>
-      </div>
-    </div>
-
   </div>
 
-  <!-- Fullscreen & Share Utilities -->
+  <!-- Hidden compat elements for JS (kept to avoid null crashes in untouched logic) -->
+  <div style="display:none" aria-hidden="true">
+    <span id="originChipLabel"></span>
+    <div id="originChip"></div>
+    <div id="turnStepsContainer"></div>
+    <div id="sheetIcon"></div>
+    <span id="plannerOriginName"></span>
+    <span id="plannerDestName"></span>
+    <button id="sheetCloseBtn"></button>
+  </div>
+
   <script>
     function toggleFullscreen() {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen().catch(() => {});
-        document.getElementById('fullscreenBtn').innerHTML = '<i class="fas fa-compress"></i>';
+        const btn = document.getElementById('fullscreenBtn');
+        if (btn) btn.innerHTML = '<i class="fas fa-compress"></i>';
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-        document.getElementById('fullscreenBtn').innerHTML = '<i class="fas fa-expand"></i>';
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        const btn = document.getElementById('fullscreenBtn');
+        if (btn) btn.innerHTML = '<i class="fas fa-expand"></i>';
       }
     }
-
     function copyShareLink() {
       if (!window.indoorNav || !window.indoorNav.destinationId) return;
       const url = `${window.location.origin}${window.location.pathname}?floor=rob_ground&to=${window.indoorNav.destinationId}&from=${window.indoorNav.originNodeId}`;
       navigator.clipboard.writeText(url).then(() => {
-        alert('Room navigation link copied to clipboard!');
-      }).catch(() => {
-        prompt('Copy room link:', url);
-      });
+        const b = document.getElementById('spShareBtn');
+        if (b) { const old = b.innerHTML; b.innerHTML = '<i class="fas fa-check"></i><span class="sp-share-label">Copied</span>'; setTimeout(()=>b.innerHTML=old, 1400); }
+      }).catch(() => prompt('Copy room link:', url));
     }
   </script>
-
-  <!-- Core Indoor Navigation Engine V3.0 -->
-  <script src="indoor/indoor-viewer.js?v=3.1.0"></script>
+  <script src="indoor/indoor-viewer.js?v=3.2.0"></script>
 </body>
 </html>
