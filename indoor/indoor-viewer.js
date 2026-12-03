@@ -15,6 +15,7 @@ class IndoorNavigator {
     this.nodeMap = {};
     this.roomMap = {};
     this.entranceMap = {};
+    this.entranceOrder = {};   // entrance id -> 1-based number (data order)
 
     // Navigation Origin & Destination State
     this.originNodeId = 'entrance_main';
@@ -53,7 +54,6 @@ class IndoorNavigator {
     this.autocompleteList = document.getElementById('autocompleteDropdown');
     this.searchClearBtn = document.getElementById('searchClearBtn');
     this.detailSheet = document.getElementById('detailSheet');
-    this.entranceTabsContainer = document.getElementById('entranceBar');
 
     // Live Maneuver Card Elements
     this.maneuverCard = document.getElementById('activeManeuverCard');
@@ -468,10 +468,17 @@ class IndoorNavigator {
 
     this.floorData.nodes.forEach(n => this.nodeMap[n.id] = n);
     this.floorData.rooms.forEach(r => this.roomMap[r.id] = r);
-    this.floorData.entrances.forEach(e => {
+    this.floorData.entrances.forEach((e, i) => {
       this.entranceMap[e.id] = e;
+      this.entranceOrder[e.id] = i + 1;   // stable 1..N numbering from data order
       if (e.isDefault) this.originNodeId = e.id;
     });
+
+    // Restore remembered entrance (valid for this floor only)
+    try {
+      const saved = localStorage.getItem('indoor_origin_entrance');
+      if (saved && this.entranceMap[saved]) this.originNodeId = saved;
+    } catch (e) {}
   }
 
   buildGraph() {
@@ -813,63 +820,103 @@ class IndoorNavigator {
 
   renderEntrancePins() {
     this.layers.entrances.innerHTML = '';
+    const ns = 'http://www.w3.org/2000/svg';
 
     this.floorData.entrances.forEach(ent => {
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const g = document.createElementNS(ns, 'g');
       g.setAttribute('class', 'entrance-node');
       g.setAttribute('transform', `translate(${ent.x}, ${ent.y})`);
+      g.setAttribute('role', 'button');
+      g.setAttribute('tabindex', '0');
 
-      const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      const isOrigin = (ent.id === this.originNodeId);
+      const num = this.entranceOrder[ent.id] || '?';
+
+      // Generous invisible touch target (>=44px on screen at normal zoom)
+      const hitArea = document.createElementNS(ns, 'circle');
       hitArea.setAttribute('r', '26');
       hitArea.setAttribute('fill', 'transparent');
       hitArea.setAttribute('pointer-events', 'all');
       hitArea.setAttribute('cursor', 'pointer');
       g.appendChild(hitArea);
 
-      const isOrigin = (ent.id === this.originNodeId);
+      // Selected: ink-filled circle, white number, outer ink ring
+      if (isOrigin) {
+        const ring = document.createElementNS(ns, 'circle');
+        ring.setAttribute('r', '17');
+        ring.setAttribute('fill', 'none');
+        ring.setAttribute('stroke', '#1B2540');
+        ring.setAttribute('stroke-width', '1.5');
+        ring.setAttribute('opacity', '0.55');
+        g.appendChild(ring);
+      }
 
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('r', isOrigin ? '11' : '8');
-      circle.setAttribute('fill', isOrigin ? '#10b981' : '#64748b');
-      circle.setAttribute('stroke', '#ffffff');
-      circle.setAttribute('stroke-width', '2');
-      circle.setAttribute('filter', 'drop-shadow(0px 2px 4px rgba(0,0,0,0.4))');
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('r', '13');
+      circle.setAttribute('fill', isOrigin ? '#1B2540' : '#FBF9F4');
+      circle.setAttribute('stroke', '#1B2540');
+      circle.setAttribute('stroke-width', '1.5');
       g.appendChild(circle);
 
-      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      text.setAttribute('y', '3');
-      text.setAttribute('font-family', 'Inter, sans-serif');
-      text.setAttribute('font-size', '7.5');
-      text.setAttribute('font-weight', '700');
-      text.setAttribute('fill', '#ffffff');
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('y', '4');
+      text.setAttribute('font-family', "'DM Mono', monospace");
+      text.setAttribute('font-size', '12');
+      text.setAttribute('font-weight', '500');
+      text.setAttribute('fill', isOrigin ? '#FFFFFF' : '#1B2540');
       text.setAttribute('text-anchor', 'middle');
-      text.textContent = 'IN';
+      text.textContent = num;
       g.appendChild(text);
+
+      const title = document.createElementNS(ns, 'title');
+      title.textContent = `Start here: ${ent.label}`;
+      g.appendChild(title);
 
       g.addEventListener('click', (e) => {
         e.stopPropagation();
         this.setOrigin(ent.id);
+      });
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.setOrigin(ent.id);
+        }
       });
 
       this.layers.entrances.appendChild(g);
     });
   }
 
+  // Dynamic entrance buttons rendered into every [data-entrance-picker]
+  // container (detail sheet now, desktop side panel later). Real entrances
+  // from floor data, numbered in data order; selection persists + recalcs.
   renderEntranceTabs() {
-    if (!this.entranceTabsContainer) return;
-    this.entranceTabsContainer.innerHTML = '';
+    const pickers = document.querySelectorAll('[data-entrance-picker]');
+    pickers.forEach(picker => {
+      const row = picker.querySelector('[data-entrance-pick-row]');
+      if (!row) return;
+      row.innerHTML = '';
 
-    this.floorData.entrances.forEach(ent => {
-      const btn = document.createElement('button');
-      btn.className = `chip entrance-tab ${ent.id === this.originNodeId ? 'active' : ''}`;
-      btn.innerHTML = `<i class="fas fa-door-open"></i> <span>${ent.label}</span>`;
-      btn.addEventListener('click', () => {
-        this.setOrigin(ent.id);
+      (this.floorData.entrances || []).forEach(ent => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `entrance-pick${ent.id === this.originNodeId ? ' selected' : ''}`;
+        btn.setAttribute('data-entrance', ent.id);
+        btn.setAttribute('aria-pressed', ent.id === this.originNodeId ? 'true' : 'false');
+        btn.setAttribute('aria-label', `Start at ${ent.label}`);
+        btn.title = `Start at ${ent.label}`;
+        btn.innerHTML = `
+          <span class="entrance-num">${this.entranceOrder[ent.id] || ''}</span>
+          <span class="entrance-name">${ent.label}</span>
+        `;
+        btn.addEventListener('click', () => this.setOrigin(ent.id, true));
+        row.appendChild(btn);
       });
-      this.entranceTabsContainer.appendChild(btn);
     });
 
     this.updateOriginChip();
+    const pOrigin = document.getElementById('plannerOriginName');
+    if (pOrigin) pOrigin.textContent = this.getNodeLabel(this.originNodeId);
   }
 
   updateOriginChip() {
@@ -1057,6 +1104,12 @@ class IndoorNavigator {
 
   setOrigin(nodeId, recalculate = true) {
     this.originNodeId = nodeId;
+
+    // Remember the chosen entrance (valid across sessions on this floor)
+    try {
+      if (this.entranceMap[nodeId]) localStorage.setItem('indoor_origin_entrance', nodeId);
+    } catch (e) {}
+
     this.renderEntrancePins();
     this.renderEntranceTabs();
 
@@ -2008,6 +2061,15 @@ class IndoorNavigator {
       if (this.entranceMap[fromParam] || this.roomMap[fromParam] || this.nodeMap[fromParam]) {
         this.setOrigin(fromParam, false);
       }
+    } else if (toParam && this.roomMap[toParam]) {
+      // Room link without explicit start: default to the entrance nearest
+      // the destination (programmatic default — not persisted as a preference)
+      const nearest = this.findNearestEntrance(this.roomMap[toParam]);
+      if (nearest) {
+        this.originNodeId = nearest.id;
+        this.renderEntrancePins();
+        this.renderEntranceTabs();
+      }
     }
 
     if (toParam && this.roomMap[toParam]) {
@@ -2015,6 +2077,17 @@ class IndoorNavigator {
         this.setDestination(toParam, true);
       }, 250);
     }
+  }
+
+  findNearestEntrance(room) {
+    const list = this.floorData?.entrances || [];
+    if (!list.length || !room) return null;
+    let best = null, bestD = Infinity;
+    list.forEach(ent => {
+      const d = Math.hypot(ent.x - room.x, ent.y - room.y);
+      if (d < bestD) { bestD = d; best = ent; }
+    });
+    return best;
   }
 }
 
