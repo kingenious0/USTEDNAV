@@ -677,25 +677,39 @@ svg#indoorSvg {
   pointer-events: none;
 }
 
-/* Active Navigating Path (Animated Dash) — CRITICAL: fill: none !important */
+/* Route: 6px gold line over 11px navy casing (CRITICAL: fill: none !important) */
 .active-nav-glow {
   fill: none !important;
-  stroke: var(--primary);
-  stroke-width: 14;
+  stroke: var(--ink);
+  stroke-width: 11;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.24;
-  filter: drop-shadow(0 0 8px var(--primary-l));
+  opacity: 1;
+  filter: none;
 }
 
 .active-nav-line {
   fill: none !important;
-  stroke: #1e3a8a;
-  stroke-width: 5.5;
+  stroke: var(--gold);
+  stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 9 7;
-  animation: dashAnimation 1.2s linear infinite;
+}
+
+/* Animated marching dashes only while actively walking */
+body.mode-navigating .active-nav-line {
+  stroke-dasharray: 14 10;
+  animation: dashAnimation 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .active-nav-line {
+    animation: none !important;
+    stroke-dasharray: none;
+  }
+  .dest-pulse-ring {
+    animation: none !important;
+  }
 }
 
 @keyframes dashAnimation {
@@ -738,6 +752,26 @@ svg#indoorSvg {
 .room-node:focus-visible .room-shape {
   stroke: var(--ink);
   stroke-width: 1.5;
+}
+
+/* Route states: destination = gold fill + 2px ink outline; off-route dimmed */
+.room-node {
+  transition: opacity 0.25s ease;
+}
+
+#layer-rooms.has-route .room-node:not(.on-route) {
+  opacity: 0.4;
+}
+
+.room-node.is-dest .room-shape {
+  fill: var(--gold);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.room-node.is-dest .room-label {
+  font-weight: 700;
+  fill: var(--ink);
 }
 
 /* Destination Target Ring (USTED Gold & Navy) */

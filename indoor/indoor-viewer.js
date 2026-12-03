@@ -360,6 +360,7 @@ class IndoorNavigator {
 
     if (this.layers.route) this.layers.route.innerHTML = '';
     if (this.layers.overlay) this.layers.overlay.innerHTML = '';
+    this.clearRouteRoomStates();
 
     if (this.searchInput) {
       this.searchInput.value = '';
@@ -1088,20 +1089,26 @@ class IndoorNavigator {
     const startCoords = this.getNodeCoords(this.originNodeId);
     this.setUserPosition(startCoords.x, startCoords.y, 0);
 
-    // Calculate Route and Maneuvers
-    this.calculateAndDrawRoute(roomId);
+    // Calculate Route and Maneuvers (fit deferred until sheet is open)
+    this.calculateAndDrawRoute(roomId, false);
 
     // Update Bottom Sheet & Maneuver Card
     this.showDetailSheet(room);
 
     if (flyTo) {
-      this.flyToPoint(room.x, room.y, 1.25);
+      // Fit to route bounds (accounts for the now-open sheet); fall back to
+      // a plain fly-to if no route could be computed.
+      if (this.activeRoute) {
+        this.fitToRoute(true);
+      } else {
+        this.flyToPoint(room.x, room.y, 1.25);
+      }
     }
   }
 
   // ─── STEP 4: ROUTING & RELATIVE BEARING CALCULATION (Δθ) ───────
 
-  calculateAndDrawRoute(destRoomId) {
+  calculateAndDrawRoute(destRoomId, fit = true) {
     const startNodeId = this.originNodeId;
     const destRoom = this.roomMap[destRoomId];
     if (!destRoom) return;
@@ -1113,6 +1120,7 @@ class IndoorNavigator {
     if (!routeResult || !routeResult.path || routeResult.path.length < 2) {
       this.activeRoute = null;
       this.activeManeuvers = [];
+      this.clearRouteRoomStates();
       this.hideManeuverCard();
       return;
     }
@@ -1145,7 +1153,7 @@ class IndoorNavigator {
     activePath.setAttribute('class', 'active-nav-line');
     this.layers.route.appendChild(activePath);
 
-    // 3. Destination Pulsing Pin Overlay (USTED Navy & Gold)
+    // 3. Destination Pin Overlay (ink pin, gold ring — printed-plan colors)
     const pulseG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     pulseG.setAttribute('transform', `translate(${destRoom.x}, ${destRoom.y})`);
 
@@ -1156,8 +1164,8 @@ class IndoorNavigator {
 
     const pin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     pin.setAttribute('r', '7.5');
-    pin.setAttribute('fill', '#33449b');
-    pin.setAttribute('stroke', '#f8b511');
+    pin.setAttribute('fill', '#1B2540');
+    pin.setAttribute('stroke', '#F5B324');
     pin.setAttribute('stroke-width', '2.5');
     pin.setAttribute('class', 'target-room-pin');
     pulseG.appendChild(pin);
@@ -1169,13 +1177,102 @@ class IndoorNavigator {
 
     this.layers.overlay.appendChild(pulseG);
 
-    // 4. Update UI Metrics and Floating Active Maneuver Card
+    // 4. Printed-plan room states: gold destination box + dim off-route rooms
+    this.applyRouteRoomStates(routeResult.path, destRoomId);
+
+    // 5. Update UI Metrics and Floating Active Maneuver Card
     const walkingSecs = Math.round(routeResult.totalMeters / 1.1);
     this.updateRouteMetrics(routeResult.totalMeters, walkingSecs, routeResult.path);
     if (this.isNavigating) {
       this.updateManeuverCard();
     } else {
       this.hideManeuverCard();
+    }
+
+    // 6. Auto-fit viewport to route bounds (accounts for panel/sheet)
+    if (fit && !this.isNavigating) this.fitToRoute(true);
+  }
+
+  // ─── ROUTE ROOM STATES (destination highlight + off-route dim) ──
+
+  applyRouteRoomStates(path, destId) {
+    const onRoute = new Set([destId]);
+    (path || []).forEach(id => {
+      const room = (this.floorData.rooms || []).find(r => r.entranceNodeId === id);
+      if (room) onRoute.add(room.id);
+    });
+    this.layers.rooms.classList.add('has-route');
+    this.layers.rooms.querySelectorAll('.room-node').forEach(g => {
+      const id = g.getAttribute('data-id');
+      g.classList.toggle('on-route', onRoute.has(id));
+      g.classList.toggle('is-dest', id === destId);
+    });
+  }
+
+  clearRouteRoomStates() {
+    this.layers.rooms.classList.remove('has-route');
+    this.layers.rooms.querySelectorAll('.room-node').forEach(g => {
+      g.classList.remove('on-route', 'is-dest');
+    });
+  }
+
+  // Auto-fit to the active route's bounds, reserving space for the UI:
+  // desktop side panel (when open) / mobile bottom sheet + search rail.
+  fitToRoute(animated = true) {
+    if (!this.activeRoute || !this.activeRoute.path || !this.viewportEl) return;
+    const pts = this.activeRoute.path
+      .map(id => this.nodeMap[id] || this.roomMap[id])
+      .filter(Boolean);
+    if (pts.length < 2) { this.fitToScreen(animated); return; }
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    pts.forEach(p => {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    });
+    const M = 70;
+    minX -= M; maxX += M; minY -= M; maxY += M;
+    const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+    const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+
+    const vpW = this.viewportEl.clientWidth || window.innerWidth;
+    const vpH = this.viewportEl.clientHeight || window.innerHeight;
+    const wide = window.innerWidth >= 900;
+
+    let padL, padR, padT, padB;
+    if (wide) {
+      const panel = document.getElementById('sidePanel');
+      padL = (panel && panel.classList.contains('open')) ? panel.offsetWidth + 24 : 24;
+      padR = 76;            // bottom-right control stack
+      padT = 96;            // search + tabs
+      padB = 48;
+    } else {
+      padL = 16; padR = 72;  // control stack right
+      padT = 150;           // search + category rail
+      const sheet = this.detailSheet;
+      if (sheet && sheet.classList.contains('open')) {
+        // Use layout height (final position), not the mid-transition rect
+        padB = Math.max(32, sheet.offsetHeight + 16);
+      } else {
+        padB = 40;
+      }
+    }
+
+    const availW = Math.max(80, vpW - padL - padR);
+    const availH = Math.max(80, vpH - padT - padB);
+    let scale = Math.min(availW / bw, availH / bh, 1.7);
+    scale = Math.max(this.minScale, scale);
+
+    const targetX = (padL + availW / 2) - scale * centerX;
+    const targetY = (padT + availH / 2) - scale * centerY;
+
+    if (animated) {
+      this.animateTo(scale, targetX, targetY);
+    } else {
+      this.scale = scale;
+      this.translateX = targetX;
+      this.translateY = targetY;
+      this.updateTransform();
     }
   }
 
@@ -1640,6 +1737,7 @@ class IndoorNavigator {
       this.autocompleteList?.classList.remove('open');
       this.layers.route.innerHTML = '';
       this.layers.overlay.innerHTML = '';
+      this.clearRouteRoomStates();
       this.destinationId = null;
       this.hideManeuverCard();
       this.stopAutoWalk();
@@ -1794,6 +1892,16 @@ class IndoorNavigator {
   }
 
   animateTo(destScale, destX, destY, duration = 350) {
+    // Respect prefers-reduced-motion: jump instantly instead of animating
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      this.scale = destScale;
+      this.translateX = destX;
+      this.translateY = destY;
+      this.updateTransform();
+      return;
+    }
+
     const startScale = this.scale;
     const startX = this.translateX;
     const startY = this.translateY;
