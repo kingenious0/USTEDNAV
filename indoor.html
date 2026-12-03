@@ -99,22 +99,13 @@
       </div>
     </div>
 
-    <!-- ─── FLOATING ACTION BUTTONS (Right Rail HUD) ────────────── -->
+    <!-- ─── MAP CONTROLS (Bottom-Right Vertical Stack) ──────────────── -->
     <div class="fabs" id="fabs">
-      <!-- Floor Level FAB with 3D Badge -->
-      <button class="fab fab-dim-toggle active-floor" id="btnFloorToggle" title="Reynolds Okai Building - Ground Floor (GF) Active">
-        <span class="floor-label">GF</span>
-        <span class="floor-badge">ROB</span>
-      </button>
+      <!-- Floor switcher: only floors that exist in data (Ground today) -->
+      <div class="floor-switcher" id="floorSwitcher" role="group" aria-label="Floor selector"></div>
 
-      <!-- Live Compass with Degree Readout -->
-      <button class="fab fab-compass" id="compassFab" title="Live Heading & Orientation">
-        <i class="fas fa-compass" id="compassIcon"></i>
-        <span class="compass-readout" id="compassReadout">0° N</span>
-      </button>
-
-      <!-- Recenter View FAB -->
-      <button class="fab" id="recenterBtn" title="Re-center on Your Location / Plan" aria-label="Recenter Map">
+      <!-- Recenter / Fit Plan -->
+      <button class="fab" id="recenterBtn" title="Re-center on Plan" aria-label="Recenter Map">
         <i class="fas fa-location-crosshairs"></i>
       </button>
 
@@ -128,10 +119,25 @@
         </button>
       </div>
 
+      <!-- Live Compass — readout appears only once the heading is rotated -->
+      <button class="fab fab-compass" id="compassFab" title="Live Heading & Orientation" aria-label="Compass heading">
+        <i class="fas fa-compass" id="compassIcon"></i>
+        <span class="compass-readout" id="compassReadout">0° N</span>
+      </button>
+
       <!-- Fullscreen FAB -->
       <button class="fab" id="fullscreenBtn" onclick="toggleFullscreen()" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
         <i class="fas fa-expand"></i>
       </button>
+    </div>
+
+    <!-- ─── PLAN LEGEND (real tints used by the floor data) ──────────── -->
+    <div class="plan-legend" id="planLegend" aria-hidden="true">
+      <span class="legend-item"><span class="swatch s-lecture"></span>Lecture</span>
+      <span class="legend-item"><span class="swatch s-office"></span>Office</span>
+      <span class="legend-item"><span class="swatch s-washroom"></span>Washroom</span>
+      <span class="legend-item"><span class="swatch s-corridor"></span>Corridor</span>
+      <span class="legend-item"><span class="swatch s-route"></span>Route</span>
     </div>
 
     <!-- ─── INTERACTIVE MAP VIEWPORT ──────────────────────────── -->

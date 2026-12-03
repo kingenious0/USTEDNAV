@@ -395,15 +395,15 @@ body.dark-theme .chip.active {
   gap: 8px;
 }
 
-/* ─── FLOATING ACTION BUTTONS (FABS - 100% Matching map.html .fabs) ─── */
+/* ─── MAP CONTROLS (Bottom-Right Vertical Stack, Flat Hairline) ─── */
 .fabs {
   position: fixed;
-  right: 20px;
-  bottom: 36px;
+  right: 16px;
+  bottom: 24px;
   z-index: 1001;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   pointer-events: auto;
   transition: all 0.35s cubic-bezier(.4,1,0.2,1);
 }
@@ -423,112 +423,118 @@ body.dark-theme .chip.active {
 .fab {
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  color: #1e293b;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  font-size: 16px;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(27, 37, 64, 0.08);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .fab:hover {
   background: #ffffff;
-  color: var(--primary);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.16);
+  border-color: var(--line);
+  color: var(--ink);
+  transform: none;
 }
 
 .fab:active {
-  transform: scale(0.93);
-  background: #f8fafc;
+  transform: scale(0.96);
 }
 
-body.dark-theme .fab {
-  background: rgba(15, 23, 42, 0.9);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #f8fafc;
+.fab:focus-visible,
+.zoom-btn:focus-visible,
+.floor-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
-.fab-dim-toggle {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: -0.3px;
-  color: #1e293b;
+/* Floor switcher: only floors present in data */
+.floor-switcher {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(27, 37, 64, 0.08);
 }
 
-.fab-dim-toggle.active-floor {
-  background: linear-gradient(135deg, #1e3a8a 0%, #33449b 100%) !important;
-  color: #f8b511 !important;
-  border-color: rgba(51, 68, 155, 0.4) !important;
-  box-shadow: 0 6px 20px rgba(51, 68, 155, 0.45), 0 0 0 2px rgba(248, 181, 17, 0.25) !important;
+.floor-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.floor-btn + .floor-btn {
+  border-top: 1px solid var(--line-soft);
+}
+
+.floor-btn:hover {
+  background: var(--gold-tint);
+}
+
+.floor-btn.active {
+  background: var(--ink);
+  color: #FFFFFF;
 }
 
 .zoom-ctrl {
   display: flex;
   flex-direction: column;
   width: 44px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 22px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.1), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 8px rgba(27, 37, 64, 0.08);
+  transition: border-color 0.15s ease;
 }
 
 .zoom-ctrl:hover {
-  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.16);
-}
-
-body.dark-theme .zoom-ctrl {
-  background: rgba(15, 23, 42, 0.9);
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--line);
 }
 
 .zoom-btn {
-  width: 44px;
-  height: 42px;
+  width: 42px;
+  height: 43px;
   border: none;
   background: transparent;
-  color: #1e293b;
+  color: var(--ink);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 15px;
   font-weight: 600;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-body.dark-theme .zoom-btn {
-  color: #f8fafc;
+  transition: background 0.15s ease;
 }
 
 .zoom-btn:hover {
-  background: rgba(0, 0, 0, 0.04);
-  color: var(--primary);
+  background: var(--gold-tint);
+  color: var(--ink);
 }
 
 .zoom-btn:active {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(27, 37, 64, 0.06);
   transform: scale(0.95);
 }
 
 .zoom-btn:first-child {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-body.dark-theme .zoom-btn:first-child {
-  border-bottom-color: rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--line-soft);
 }
 
 @media (max-width: 767px) {
@@ -630,26 +636,45 @@ svg#indoorSvg {
   display: block;
 }
 
-/* Blueprint Texture */
-.floor-blueprint {
-  pointer-events: none;
-  filter: drop-shadow(0 12px 32px rgba(15, 23, 42, 0.10));
-}
-
-body.dark-theme .floor-blueprint {
-  filter: drop-shadow(0 12px 32px rgba(0, 0, 0, 0.5)) brightness(90%) contrast(105%);
-}
-
-/* Subtle Corridor Guidelines */
-.corridor-edge {
-  stroke: rgba(51, 68, 155, 0.14);
+/* ─── PRINTED-PLAN GEOMETRY (vector, derived from floor data) ──── */
+.plan-outline {
+  fill: var(--panel);
+  stroke: var(--ink);
   stroke-width: 3;
-  stroke-linecap: round;
-  fill: none !important;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
-body.dark-theme .corridor-edge {
-  stroke: rgba(148, 163, 184, 0.2);
+.corridor-rect {
+  fill: #ECE6D8;
+  stroke: none;
+  pointer-events: none;
+}
+
+.corridor-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+/* Stairs / lift transit markers (data has no service rooms) */
+.transit-box {
+  fill: #EAE4F2;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.transit-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  fill: var(--ink);
+  text-anchor: middle;
+  pointer-events: none;
 }
 
 /* Active Navigating Path (Animated Dash) — CRITICAL: fill: none !important */
@@ -678,22 +703,41 @@ body.dark-theme .corridor-edge {
   to { stroke-dashoffset: 0; }
 }
 
-/* Subtle Room Markers */
+/* ─── ROOM SHAPES (tinted boxes, hairline outlines) ─────────────── */
 .room-node {
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.room-node:hover {
-  transform: scale(1.35);
+.room-shape {
+  stroke: #CFC8B7;
+  stroke-width: 1;
+  transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease;
 }
 
-.room-dot {
-  transition: all 0.2s ease;
+.r-lecture { fill: #E3EAF6; }
+.r-office  { fill: #E4EEE0; }
+.r-washroom { fill: #DCE3EE; }
+
+.room-label {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 500;
+  fill: var(--ink);
+  text-anchor: middle;
+  pointer-events: none;
+  user-select: none;
 }
 
-.room-node:hover .room-dot {
-  filter: drop-shadow(0 0 8px var(--primary));
+.door-tick {
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.room-node:hover .room-shape,
+.room-node:focus-visible .room-shape {
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
 
 /* Destination Target Ring (USTED Gold & Navy) */
@@ -1453,27 +1497,7 @@ body.dark-theme .origin-pill-dock {
   opacity: 0.6;
 }
 
-/* ─── COMPASS & FLOOR FABS WITH LABELS ─── */
-.fab-dim-toggle {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
-.floor-label {
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.floor-badge {
-  font-size: 8px;
-  font-weight: 700;
-  opacity: 0.8;
-  margin-top: 1px;
-}
-
+/* ─── COMPASS (readout only while rotated) & PLAN LEGEND ─── */
 .fab-compass {
   display: flex;
   flex-direction: column;
@@ -1483,17 +1507,70 @@ body.dark-theme .origin-pill-dock {
 }
 
 .fab-compass i {
-  font-size: 15px;
-  color: #3b82f6;
+  font-size: 16px;
+  color: var(--blue);
   transition: transform 0.2s ease-out;
 }
 
 .compass-readout {
-  font-size: 7.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--muted);
   margin-top: 2px;
-  letter-spacing: -0.2px;
+  display: none;
+}
+
+.compass-readout.is-rotated {
+  display: block;
+}
+
+/* Plan legend — bottom-left, real tints used on the plan */
+.plan-legend {
+  position: fixed;
+  left: 16px;
+  bottom: 24px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(27, 37, 64, 0.08);
+  pointer-events: none;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.swatch {
+  width: 14px;
+  height: 10px;
+  border: 1px solid #CFC8B7;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.s-lecture  { background: #E3EAF6; }
+.s-office   { background: #E4EEE0; }
+.s-washroom { background: #DCE3EE; }
+.s-corridor { background: #ECE6D8; }
+.s-route {
+  background: var(--gold);
+  border-color: var(--ink);
+  height: 4px;
 }
 
 /* ─── ROUTE PLANNER STRIP (Inside Detail Sheet) ─── */

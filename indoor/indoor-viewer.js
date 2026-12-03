@@ -502,72 +502,311 @@ class IndoorNavigator {
   }
 
   renderFloor() {
-    const meta = this.floorData._meta;
-
-    // 1. Clean Floor Blueprint Image
-    let imgHref = meta.imageRef || 'indoor/assets/rob_ground_plan.png';
-    if (imgHref.startsWith('../')) {
-      imgHref = imgHref.replace('../', 'indoor/');
-    }
-
-    const bgImage = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-    bgImage.setAttribute('href', imgHref);
-    bgImage.setAttribute('x', '0');
-    bgImage.setAttribute('y', '0');
-    bgImage.setAttribute('width', meta.imageWidth || 1040);
-    bgImage.setAttribute('height', meta.imageHeight || 870);
-    bgImage.setAttribute('class', 'floor-blueprint');
-    this.layers.base.appendChild(bgImage);
-
-    // 2. Subtle Corridor Network Guidelines
-    this.floorData.edges.forEach(edge => {
-      const fromNode = this.nodeMap[edge.from];
-      const toNode = this.nodeMap[edge.to];
-      if (!fromNode || !toNode) return;
-
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', fromNode.x);
-      line.setAttribute('y1', fromNode.y);
-      line.setAttribute('x2', toNode.x);
-      line.setAttribute('y2', toNode.y);
-      line.setAttribute('class', 'corridor-edge');
-      this.layers.corridors.appendChild(line);
-    });
-
-    // 3. Interactive Room Touch Targets (No permanent clutter dots)
-    this.renderRoomPins();
-
-    // 4. Render Entrance Pins
+    // Vector printed plan. The raster floor plan PNG (rob_ground_plan.png) is no
+    // longer drawn: it had "Wall / Door / Junction" labels and pink junction boxes
+    // baked into the image, which the printed-plan design removes. All geometry
+    // below is derived from rob_ground.json (data untouched).
+    this.computePlanGeometry();
+    this.renderPlanBase();
+    this.renderRoomShapes();
     this.renderEntrancePins();
+    this.renderFloorSwitcher();
   }
 
-  renderRoomPins() {
+  // ─── PRINTED-PLAN GEOMETRY (derived from floor data; UI layer only) ──
+
+  computePlanGeometry() {
+    const meta = this.floorData._meta;
+    const W = meta.imageWidth || 1040;
+    const H = meta.imageHeight || 870;
+    const CORR_HALF = 22;    // corridor tint half-thickness (44px corridors)
+    const DEPTH = 54;        // room box depth (door edge → back edge)
+    const DOOR_GAP = 6;      // gap between door tick and corridor edge
+    const center = { x: W / 2, y: H / 2 };
+
+    // 1. Corridor tint rects — exact geometry from data
+    this.corridorRects = (this.floorData.corridors || []).map(c => {
+      if (c.axis === 'horizontal') {
+        return { label: c.label, horiz: true, x: c.x1, y: c.y - CORR_HALF, w: c.x2 - c.x1, h: CORR_HALF * 2, cx: (c.x1 + c.x2) / 2, cy: c.y };
+      }
+      return { label: c.label, horiz: false, x: c.x - CORR_HALF, y: c.y1, w: CORR_HALF * 2, h: c.y2 - c.y1, cx: c.x, cy: (c.y1 + c.y2) / 2 };
+    });
+
+    const corridorFor = (j) => {
+      for (const c of this.floorData.corridors || []) {
+        if (c.axis === 'horizontal') {
+          if (Math.abs(j.y - c.y) <= CORR_HALF + 6 && j.x >= c.x1 - 6 && j.x <= c.x2 + 6) return c;
+        } else {
+          if (Math.abs(j.x - c.x) <= CORR_HALF + 6 && j.y >= c.y1 - 6 && j.y <= c.y2 + 6) return c;
+        }
+      }
+      return null;
+    };
+
+    const faceCenter = (room) => {
+      const dx = center.x - room.x, dy = center.y - room.y;
+      const d = Math.hypot(dx, dy) || 1;
+      return { fx: dx / d, fy: dy / d };
+    };
+
+    // 2. Per-room facing direction + door anchor point
+    const entries = this.floorData.rooms.map(room => {
+      const j = this.nodeMap[room.entranceNodeId];
+      const dj = j ? Math.hypot(j.x - room.x, j.y - room.y) : Infinity;
+      const corr = (j && dj <= 110) ? corridorFor(j) : null;
+      let fx = 0, fy = 1, ax = room.x, ay = room.y;
+
+      if (corr && corr.axis === 'horizontal') {
+        fy = room.y <= corr.y ? 1 : -1;                       // door faces the corridor
+        fx = 0;
+        ax = j.x;
+        ay = corr.y - fy * (CORR_HALF + DOOR_GAP);
+      } else if (corr) {
+        fx = room.x <= corr.x ? 1 : -1;
+        fy = 0;
+        ay = j.y;
+        ax = corr.x - fx * (CORR_HALF + DOOR_GAP);
+      } else {
+        // No usable junction (e.g. washrooms at plan corners): face the interior
+        const f = faceCenter(room);
+        fx = f.fx; fy = f.fy;
+        ax = room.x; ay = room.y;
+      }
+
+      const facesE = Math.abs(fx) >= Math.abs(fy);
+      const sign = facesE ? (fx >= 0 ? 1 : -1) : (fy >= 0 ? 1 : -1);
+      const cross = facesE ? room.x : room.y;
+      const spread = facesE ? room.y : room.x;
+      const key = `${facesE ? 'ew' : 'ns'}:${sign}:${Math.round(cross / 40)}`;
+      return { room, facesE, sign, ax, ay, spread, key, span: 96 };
+    });
+
+    // 3. Sibling spacing along the wall → box width (never overlaps)
+    const groups = {};
+    entries.forEach(e => { (groups[e.key] = groups[e.key] || []).push(e); });
+    Object.values(groups).forEach(list => {
+      list.sort((a, b) => a.spread - b.spread);
+      list.forEach((e, i) => {
+        const prev = i > 0 ? e.spread - list[i - 1].spread : Infinity;
+        const next = i < list.length - 1 ? list[i + 1].spread - e.spread : Infinity;
+        const gap = Math.min(prev, next);
+        e.span = isFinite(gap) ? Math.min(120, Math.max(48, gap - 5)) : 96;
+      });
+    });
+
+    // 4. Box rects + door tick anchors
+    this.roomRects = {};
+    entries.forEach(e => {
+      const { room, facesE, sign, ax, ay, span } = e;
+      let rect;
+      if (facesE) {
+        const x = sign > 0 ? ax - DEPTH : ax;
+        rect = { x, y: room.y - span / 2, w: DEPTH, h: span };
+      } else {
+        const y = sign > 0 ? ay - DEPTH : ay;
+        rect = { x: room.x - span / 2, y, w: span, h: DEPTH };
+      }
+      rect.x = Math.max(2, Math.min(rect.x, W - rect.w - 2));
+      rect.y = Math.max(2, Math.min(rect.y, H - rect.h - 2));
+      // Door tick sits on the rect edge facing the corridor (post-clamp)
+      const door = facesE
+        ? { x: sign > 0 ? rect.x + rect.w : rect.x, y: Math.min(Math.max(room.y, rect.y + 8), rect.y + rect.h - 8), vert: true }
+        : { x: Math.min(Math.max(room.x, rect.x + 8), rect.x + rect.w - 8), y: sign > 0 ? rect.y + rect.h : rect.y, vert: false };
+      this.roomRects[room.id] = { rect, door, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 };
+    });
+
+    // 5. Plan outline (bounds of all real features + margin)
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const grow = (x, y) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); };
+    this.floorData.rooms.forEach(r => grow(r.x, r.y));
+    (this.floorData.nodes || []).forEach(n => grow(n.x, n.y));
+    (this.floorData.entrances || []).forEach(en => grow(en.x, en.y));
+    const M = 26;
+    const ox = Math.max(0, minX - M), oy = Math.max(0, minY - M);
+    this.planOutline = { x: ox, y: oy, w: Math.min(W, maxX + M) - ox, h: Math.min(H, maxY + M) - oy };
+  }
+
+  renderPlanBase() {
+    const ns = 'http://www.w3.org/2000/svg';
+    this.layers.base.innerHTML = '';
+    this.layers.corridors.innerHTML = '';
+
+    // Building outline (3px ink)
+    const o = this.planOutline;
+    const outline = document.createElementNS(ns, 'rect');
+    outline.setAttribute('class', 'plan-outline');
+    outline.setAttribute('x', o.x);
+    outline.setAttribute('y', o.y);
+    outline.setAttribute('width', o.w);
+    outline.setAttribute('height', o.h);
+    this.layers.base.appendChild(outline);
+
+    // Corridor tints + DM Mono captions (real corridor labels from data)
+    this.corridorRects.forEach(c => {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('class', 'corridor-rect');
+      r.setAttribute('x', c.x);
+      r.setAttribute('y', c.y);
+      r.setAttribute('width', c.w);
+      r.setAttribute('height', c.h);
+      this.layers.base.appendChild(r);
+
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('class', 'corridor-label');
+      t.setAttribute('text-anchor', 'middle');
+      if (c.horiz) {
+        t.setAttribute('x', c.cx);
+        t.setAttribute('y', c.cy + 3.2);
+      } else {
+        t.setAttribute('transform', `translate(${c.cx}, ${c.cy}) rotate(-90)`);
+        t.setAttribute('x', 0);
+        t.setAttribute('y', 3.2);
+      }
+      t.textContent = c.label.toUpperCase();
+      this.layers.base.appendChild(t);
+    });
+
+    // Transit nodes (stairs / lift) — real node labels from data
+    (this.floorData.nodes || []).filter(n => n.type === 'transit').forEach(n => {
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'transit-node');
+      g.setAttribute('transform', `translate(${n.x}, ${n.y})`);
+      const box = document.createElementNS(ns, 'rect');
+      box.setAttribute('class', 'transit-box');
+      box.setAttribute('x', -27);
+      box.setAttribute('y', -19);
+      box.setAttribute('width', 54);
+      box.setAttribute('height', 38);
+      box.setAttribute('rx', 3);
+      g.appendChild(box);
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('class', 'transit-label');
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('y', 3.5);
+      t.textContent = (n.label || '').split(' ')[0].toUpperCase();
+      g.appendChild(t);
+      const title = document.createElementNS(ns, 'title');
+      title.textContent = n.label;
+      g.appendChild(title);
+      this.layers.base.appendChild(g);
+    });
+  }
+
+  renderRoomShapes() {
     this.layers.rooms.innerHTML = '';
+    const ns = 'http://www.w3.org/2000/svg';
 
     this.floorData.rooms.forEach(room => {
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      g.setAttribute('class', 'room-node');
+      const geo = this.roomRects[room.id];
+      if (!geo) return;
+      const { rect, door } = geo;
+
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', `room-node t-${room.type}`);
       g.setAttribute('data-id', room.id);
-      g.setAttribute('transform', `translate(${room.x}, ${room.y})`);
 
-      // Generous invisible hit-box for easy mobile touch and desktop click
-      const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      hitArea.setAttribute('r', '24');
-      hitArea.setAttribute('fill', 'transparent');
-      hitArea.setAttribute('pointer-events', 'all');
-      hitArea.setAttribute('cursor', 'pointer');
-      
-      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      const shape = document.createElementNS(ns, 'rect');
+      shape.setAttribute('class', `room-shape r-${room.type}`);
+      shape.setAttribute('x', rect.x);
+      shape.setAttribute('y', rect.y);
+      shape.setAttribute('width', rect.w);
+      shape.setAttribute('height', rect.h);
+      shape.setAttribute('rx', 2);
+      g.appendChild(shape);
+
+      // Gold door tick on the edge facing the corridor
+      const tick = document.createElementNS(ns, 'line');
+      tick.setAttribute('class', 'door-tick');
+      if (door.vert) {
+        tick.setAttribute('x1', door.x); tick.setAttribute('y1', door.y - 9);
+        tick.setAttribute('x2', door.x); tick.setAttribute('y2', door.y + 9);
+      } else {
+        tick.setAttribute('x1', door.x - 9); tick.setAttribute('y1', door.y);
+        tick.setAttribute('x2', door.x + 9); tick.setAttribute('y2', door.y);
+      }
+      g.appendChild(tick);
+
+      // Upright label (real room label, wrapped to the box)
+      this.wrapLabel(room.label, rect.w).forEach((line, i, arr) => {
+        const t = document.createElementNS(ns, 'text');
+        t.setAttribute('class', 'room-label');
+        t.setAttribute('x', geo.cx);
+        t.setAttribute('y', geo.cy + 3.4 + (i - (arr.length - 1) / 2) * 11);
+        t.textContent = line;
+        g.appendChild(t);
+      });
+
+      // Transparent hit target (whole box)
+      const hit = document.createElementNS(ns, 'rect');
+      hit.setAttribute('x', rect.x);
+      hit.setAttribute('y', rect.y);
+      hit.setAttribute('width', rect.w);
+      hit.setAttribute('height', rect.h);
+      hit.setAttribute('fill', 'transparent');
+      hit.setAttribute('pointer-events', 'all');
+      hit.setAttribute('cursor', 'pointer');
+      const title = document.createElementNS(ns, 'title');
       title.textContent = room.label;
-      hitArea.appendChild(title);
-      g.appendChild(hitArea);
-
-      g.addEventListener('click', (e) => {
+      hit.appendChild(title);
+      hit.addEventListener('click', (e) => {
         e.stopPropagation();
         this.inspectRoom(room.id);
       });
+      g.appendChild(hit);
 
       this.layers.rooms.appendChild(g);
+    });
+  }
+
+  wrapLabel(text, boxW) {
+    const perLine = Math.max(8, Math.min(20, Math.floor(boxW / 5.6)));
+    const words = String(text).split(/\s+/);
+    const lines = [];
+    let cur = '';
+    words.forEach(w => {
+      const next = cur ? `${cur} ${w}` : w;
+      if (next.length <= perLine) {
+        cur = next;
+      } else {
+        if (cur) lines.push(cur);
+        cur = w.length <= perLine ? w : w.slice(0, perLine - 1) + '…';
+      }
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > 3) {
+      const kept = lines.slice(0, 3);
+      kept[2] = kept[2].slice(0, Math.max(4, perLine - 1)) + '…';
+      return kept;
+    }
+    return lines;
+  }
+
+  // ─── FLOOR SWITCHER (only floors that exist in data) ────────────────
+
+  renderFloorSwitcher() {
+    const el = document.getElementById('floorSwitcher');
+    if (!el || !this.floorData) return;
+    let current = 'rob_ground';
+    try { current = new URLSearchParams(window.location.search).get('floor') || 'rob_ground'; } catch (e) {}
+
+    // Only floors present on disk (rob_ground.json is the sole floor today)
+    this.availableFloors = [{
+      id: 'rob_ground',
+      label: (this.floorData._meta.floor || 'Ground').charAt(0).toUpperCase(),
+      name: this.floorData._meta.floor || 'Ground'
+    }];
+
+    el.innerHTML = this.availableFloors.map(f => `
+      <button class="floor-btn ${f.id === current ? 'active' : ''}" data-floor="${f.id}"
+              title="${f.name} Floor — Reynolds Okai Building"
+              aria-label="${f.name} floor, currently shown">${f.label}</button>
+    `).join('');
+
+    el.querySelectorAll('.floor-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // Single-floor building: re-fit the plan instead of switching
+        this.fitToScreen(true);
+      });
     });
   }
 
@@ -727,6 +966,9 @@ class IndoorNavigator {
       const degNormalized = ((angle % 360) + 360) % 360;
       const idx = Math.round(degNormalized / 45) % 8;
       this.compassReadout.textContent = `${Math.round(degNormalized)}° ${cardinals[idx]}`;
+      // Printed-plan rule: show the "0° N"-style readout only when actually rotated
+      const minDelta = Math.min(degNormalized, 360 - degNormalized);
+      this.compassReadout.classList.toggle('is-rotated', minDelta > 5);
     }
   }
 
