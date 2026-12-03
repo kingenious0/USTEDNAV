@@ -1,51 +1,81 @@
 /* ==========================================================================
-   CampusOS™ Indoor Navigator — 100% Signature USTED NAV Design System
-   Matches Outdoor Map (map.html): USTED Royal Navy (#33449b), Gold (#f8b511),
-   Campus Slate (#f1f5f9), Glassmorphism, Floating Action Pills & Bottom Sheets
+   CampusOS™ Indoor Navigator — Calm Printed-Plan Design System (v3)
+   Paper (#F4F1EA) · Ink (#1B2540) · Gold (#F5B324) · Hairline borders
+   DM Sans + DM Mono self-hosted (offline-safe, precached by sw.js)
    ========================================================================== */
 
+/* ─── SELF-HOSTED FONTS (offline-safe) ─────────────────────────────── */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('assets/fonts/dmsans-400.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('assets/fonts/dmsans-500.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('assets/fonts/dmsans-700.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('assets/fonts/dmmono-400.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('assets/fonts/dmmono-500.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+
 :root {
-  --primary:        #33449b;       /* USTED Royal Navy */
-  --primary-l:      #4a5cb8;
-  --primary-glow:   rgba(51, 68, 155, 0.25);
-  --accent:         #f8b511;       /* USTED Gold / Amber */
-  --accent-glow:    rgba(248, 181, 17, 0.35);
+  /* ── Printed-plan palette (source of truth) ── */
+  --paper:          #F4F1EA;
+  --panel:          #FBF9F4;
+  --ink:            #1B2540;
+  --muted:          #6B7186;
+  --line:           #D9D2C2;
+  --line-soft:      #E6E0D2;
+  --gold:           #F5B324;
+  --gold-tint:      #FFF4D6;
+  --blue:           #2F54B8;
+
+  /* ── Legacy aliases re-pointed at the new palette ── */
+  --primary:        #1B2540;       /* ink (was Royal Navy) */
+  --primary-l:      #2F54B8;       /* blue accent */
+  --primary-glow:   rgba(27, 37, 64, 0.25);
+  --accent:         #F5B324;       /* gold */
+  --accent-glow:    rgba(245, 179, 36, 0.35);
   --green:          #10b981;
   --red:            #ef4444;
   --purple:         #8b5cf6;
   --sky:            #0ea5e9;
 
-  --bg:             #f1f5f9;       /* Light Slate Campus Canvas */
-  --surface:        rgba(255, 255, 255, 0.88);
-  --surface-solid:  #ffffff;
-  --border:         rgba(15, 23, 42, 0.08);
-  --text:           #0f172a;       /* Slate 900 */
-  --muted:          #64748b;       /* Slate 500 */
-  --text-dim:       #94a3b8;
+  --bg:             var(--paper);
+  --surface:        rgba(251, 249, 244, 0.94);
+  --surface-solid:  var(--panel);
+  --border:         var(--line-soft);
+  --text:           var(--ink);
+  --text-dim:       #8A90A3;
 
   --radius:         16px;
   --radius-sm:      10px;
   --radius-full:    9999px;
 
-  --shadow:         0 8px 32px rgba(15, 23, 42, 0.06);
-  --shadow-sm:      0 4px 12px rgba(15, 23, 42, 0.03);
-  --shadow-lg:      0 16px 40px rgba(15, 23, 42, 0.12);
+  --shadow:         0 8px 32px rgba(27, 37, 64, 0.08);
+  --shadow-sm:      0 4px 12px rgba(27, 37, 64, 0.05);
+  --shadow-lg:      0 16px 40px rgba(27, 37, 64, 0.14);
   --glass-blur:     blur(16px);
-  --font-sans:      'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans:      'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono:      'DM Mono', ui-monospace, 'SFMono-Regular', monospace;
 }
 
-body.dark-theme {
-  --bg:             #080c18;
-  --surface:        rgba(8, 12, 24, 0.88);
-  --surface-solid:  #080c18;
-  --border:         rgba(255, 255, 255, 0.08);
-  --text:           #f8fafc;
-  --muted:          #94a3b8;
-  --text-dim:       #64748b;
-  --shadow:         0 8px 32px rgba(0, 0, 0, 0.4);
-  --shadow-sm:      0 4px 12px rgba(0, 0, 0, 0.2);
-  --shadow-lg:      0 16px 48px rgba(0, 0, 0, 0.6);
-}
+/* Dark theme: the indoor navigator is light-only (printed-plan palette);
+   syncTheme() never applies .dark-theme here, so the legacy dark overrides
+   further down in this file remain inert. */
 
 *, *::before, *::after {
   box-sizing: border-box;

@@ -165,14 +165,9 @@ class IndoorNavigator {
   }
 
   syncTheme() {
-    try {
-      const savedTheme = localStorage.getItem('theme');
-      if (savedTheme === 'dark') {
-        document.body.classList.add('dark-theme');
-      } else {
-        document.body.classList.remove('dark-theme');
-      }
-    } catch (e) {}
+    // Indoor navigator is light-only (printed-plan palette): never inherit
+    // the outdoor map's dark theme — keep the paper design intact.
+    document.body.classList.remove('dark-theme');
   }
 
   // ─── CATEGORY FILTER RAIL ────────────────────────────────────

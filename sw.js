@@ -15,7 +15,7 @@ try {
     // Graceful fallback when offline
 }
 
-const CACHE_NAME  = 'ustednav-v1.4.4';
+const CACHE_NAME  = 'ustednav-v1.5.0';
 const TILE_CACHE  = 'ustednav-tiles-v1';
 
 // App shell and Studio admin files to precache on install
@@ -111,6 +111,16 @@ const PRECACHE_ASSETS = [
     '/indoor/floors/rob_ground.json',
     './indoor/assets/rob_ground_plan.png',
     '/indoor/assets/rob_ground_plan.png',
+    './indoor/assets/fonts/dmsans-400.woff2',
+    '/indoor/assets/fonts/dmsans-400.woff2',
+    './indoor/assets/fonts/dmsans-500.woff2',
+    '/indoor/assets/fonts/dmsans-500.woff2',
+    './indoor/assets/fonts/dmsans-700.woff2',
+    '/indoor/assets/fonts/dmsans-700.woff2',
+    './indoor/assets/fonts/dmmono-400.woff2',
+    '/indoor/assets/fonts/dmmono-400.woff2',
+    './indoor/assets/fonts/dmmono-500.woff2',
+    '/indoor/assets/fonts/dmmono-500.woff2',
     // Studio styling, Leaflet, Mapbox, FontAwesome, Fonts & CDNs used in Studio
     'https://cdn.tailwindcss.com',
     'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
