@@ -185,6 +185,24 @@
             .site-header { position: sticky; top: 0; z-index: 300; background: var(--bg); }
             .header-inner { position: relative; }
         }
+        /* ── MOBILE HEADER FIT: nothing clipped, no horizontal overflow ── */
+        @media (max-width: 640px) {
+            .header-inner { gap: 8px; }
+            .brand { gap: 6px; }
+            .brand-mark { height: 28px; }
+            .brand-name { font-size: 16px; }
+            .nav-actions { gap: 6px; }
+            .btn-open-map, .btn-support { height: 36px; font-size: 13px; padding: 0 0.75rem; gap: 4px; }
+            .menu-toggle { width: 36px; height: 36px; padding: 0 7px; }
+        }
+        @media (max-width: 430px) {
+            .btn-support { padding: 0; width: 36px; }
+            .support-label { display: none; }
+        }
+        @media (max-width: 360px) {
+            .brand-name { font-size: 14px; }
+            .btn-open-map { padding: 0 0.6rem; }
+        }
     </style>
 </head>
 <body>
@@ -201,7 +219,7 @@
                         <a href="/privacy/">Privacy</a>
                     </nav>
                     <div class="nav-actions">
-                        <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="btn-support" aria-label="Support USTED NAV">Support ☕</a>
+                        <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="btn-support" aria-label="Support USTED NAV" title="Support USTED NAV"><span class="support-label">Support</span><span class="support-emoji" aria-hidden="true">☕</span></a>
                         <a href="/map.html" class="btn-open-map" aria-label="Open campus map">Open Map</a>
                     </div>
                     <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primaryNav"><span></span><span></span><span></span></button>

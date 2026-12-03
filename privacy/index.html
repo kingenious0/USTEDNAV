@@ -93,6 +93,10 @@ footer{border-top:1px solid var(--border);margin-top:auto;padding:40px 0;color:v
 .btn-open-map:hover{background:#F5B324}
 .btn-support{background:rgba(255,255,255,0.06);color:#F3F4F6;font-weight:600;padding:0 1.25rem;border:1px solid rgba(255,255,255,0.14);border-radius:9999px}
 .btn-support:hover{background:rgba(245,179,36,0.10);border-color:rgba(245,179,36,0.45);color:#F3F4F6}
+/* ── MOBILE HEADER FIT: nothing clipped, no horizontal overflow ── */
+@media (max-width:640px){.header-inner{gap:8px}.brand{gap:6px}.brand-mark{height:28px}.brand-name{font-size:16px}.nav-actions{gap:6px}.btn-open-map,.btn-support{height:36px;font-size:13px;padding:0 0.75rem;gap:4px}}
+@media (max-width:430px){.btn-support{padding:0;width:36px}.support-label{display:none}}
+@media (max-width:360px){.brand-name{font-size:14px}.btn-open-map{padding:0 0.6rem}}
     </style>
 </head>
 <body>
@@ -101,7 +105,7 @@ footer{border-top:1px solid var(--border);margin-top:auto;padding:40px 0;color:v
     <div class="header-inner">
         <a href="/" class="brand"><img src="/logo.png" alt="USTED NAV" class="brand-mark"><span class="brand-name">USTED NAV</span></a>
         <div class="nav-actions">
-            <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="btn-support">Support ☕</a>
+            <a href="https://paystack.shop/pay/ustednav" target="_blank" rel="noopener noreferrer" class="btn-support" aria-label="Support USTED NAV" title="Support USTED NAV"><span class="support-label">Support</span><span class="support-emoji" aria-hidden="true">☕</span></a>
             <a href="/map.html" class="btn-open-map">Open Map</a>
         </div>
     </div>
