@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#F4F1EA">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="indoor/indoor-viewer.css?v=3.2.0">
+  <link rel="stylesheet" href="indoor/indoor-viewer.css?v=3.6.8">
 </head>
 <body>
 
@@ -26,8 +26,7 @@
         </div>
 
         <div class="sp-dest-block">
-          <p class="sp-eyebrow" id="spEyebrow">ROOM DIRECTIONS</p>
-          <h1 class="sp-title" id="sheetTitle">Select a room</h1>
+            <h1 class="sp-title" id="sheetTitle">Select a room</h1>
           <p class="sp-subtitle" id="sheetSubtitle">Search or tap a room on the plan</p>
         </div>
 
@@ -59,7 +58,6 @@
 
       <div class="sp-footer">
         <button class="sp-btn-primary" id="btnSetAsDest" type="button">
-          <i class="fas fa-person-walking"></i>
           <span id="btnDestText">Start live walk</span>
         </button>
         <button class="sp-btn-secondary" id="spShareBtn" type="button" onclick="copyShareLink()" aria-label="Share room link">
@@ -86,15 +84,14 @@
           <i class="fas fa-magnifying-glass map-search-icon" aria-hidden="true"></i>
           <input type="text" id="indoorSearchInput" class="map-search-input" placeholder="Search rooms, offices, washrooms in ROB..." autocomplete="off" spellcheck="false" aria-label="Search rooms">
           <button class="map-search-clear" id="searchClearBtn" type="button" aria-label="Clear search"><i class="fas fa-xmark"></i></button>
-          <button class="map-search-voice" id="btnVoiceToggle" type="button" aria-label="Toggle voice guidance" title="Toggle voice guidance"><i class="fas fa-volume-high" id="voiceToggleIcon"></i></button>
-        </div>
+          </div>
         <div class="search-results autocomplete-dropdown" id="autocompleteDropdown" role="listbox"></div>
         <div class="map-tabs" id="categoryChips" role="tablist" aria-label="Room categories">
           <button class="map-tab active" data-category="all" role="tab" aria-selected="true">All</button>
           <button class="map-tab" data-category="washroom" role="tab" aria-selected="false">Washrooms</button>
           <button class="map-tab" data-category="entrance" role="tab" aria-selected="false">Entrances</button>
           <button class="map-tab" data-category="faculty" role="tab" aria-selected="false">Offices</button>
-          <button class="map-tab" data-category="lecture" role="tab" aria-selected="false">Lecture Rooms</button>
+          <button class="map-tab" data-category="lecture" role="tab" aria-selected="false">Lecture rooms</button>
         </div>
       </div>
 
@@ -111,7 +108,7 @@
           <button class="m-chip" data-category="washroom" role="tab">Washrooms</button>
           <button class="m-chip" data-category="entrance" role="tab">Entrances</button>
           <button class="m-chip" data-category="faculty" role="tab">Offices</button>
-          <button class="m-chip" data-category="lecture" role="tab">Lecture Rooms</button>
+          <button class="m-chip" data-category="lecture" role="tab">Lecture rooms</button>
         </div>
       </div>
 
@@ -171,11 +168,9 @@
         <div class="sheet-handle" id="sheetHandle"><span></span></div>
         <div class="sheet-inner">
           <div class="sheet-compact" id="sheetCompact">
-            <div class="sheet-head-row">
-              <div class="sheet-head-left">
-                <div class="sheet-title" id="mobileSheetTitle">Select a room</div>
-                <div class="sheet-meta" id="mobileSheetMeta"><span id="mobileMetricDistance">--</span> · <span id="mobileMetricTime">--</span> · <span id="mobileFloorMeta">Ground floor</span></div>
-              </div>
+            <div class="sheet-title" id="mobileSheetTitle">Select a room</div>
+            <div class="sheet-meta-row">
+              <div class="sheet-meta" id="mobileSheetMeta"><span id="mobileMetricDistance">--</span> · <span id="mobileMetricTime">--</span> · <span id="mobileFloorMeta">Ground floor</span></div>
               <button class="sheet-steps-btn" id="sheetStepsBtn" type="button" aria-expanded="false">Steps <i class="fas fa-chevron-up"></i></button>
             </div>
             <div class="sheet-entry-label">STARTING FROM</div>
@@ -183,7 +178,7 @@
               <div class="entrance-pick-row" data-entrance-pick-row></div>
             </div>
             <div class="sheet-compact-actions">
-              <button class="m-primary-btn" id="mobileStartWalkBtn" type="button"><i class="fas fa-person-walking"></i><span>Start live walk</span></button>
+              <button class="m-primary-btn" id="mobileStartWalkBtn" type="button"><span>Start live walk</span></button>
             </div>
           </div>
 
@@ -251,12 +246,33 @@
     function copyShareLink() {
       if (!window.indoorNav || !window.indoorNav.destinationId) return;
       const url = `${window.location.origin}${window.location.pathname}?floor=rob_ground&to=${window.indoorNav.destinationId}&from=${window.indoorNav.originNodeId}`;
-      navigator.clipboard.writeText(url).then(() => {
+      const done = () => {
         const b = document.getElementById('spShareBtn');
         if (b) { const old = b.innerHTML; b.innerHTML = '<i class="fas fa-check"></i><span class="sp-share-label">Copied</span>'; setTimeout(()=>b.innerHTML=old, 1400); }
-      }).catch(() => prompt('Copy room link:', url));
+      };
+      const legacyCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          done();
+        } catch (e) {
+          window.prompt('Copy room link:', url);
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(legacyCopy);
+      } else {
+        legacyCopy();
+      }
     }
   </script>
-  <script src="indoor/indoor-viewer.js?v=3.2.0"></script>
+  <script src="indoor/indoor-viewer.js?v=3.6.8"></script>
 </body>
 </html>

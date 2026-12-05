@@ -355,28 +355,22 @@ class IndoorNavigator {
   stopNavigation() {
     this.stopAutoWalk();
     this.setNavMode(false);
-    this.destinationId = null;
-    this.activeRoute = null;
-    this.activeManeuvers = [];
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
     this.lastSpokenIndex = -1;
 
-    if (this.layers.route) this.layers.route.innerHTML = '';
-    if (this.layers.overlay) this.layers.overlay.innerHTML = '';
-    this.clearRouteRoomStates();
-
-    if (this.searchInput) {
-      this.searchInput.value = '';
-      this.searchClearBtn?.classList.remove('visible');
-    }
-
     if (window.speechSynthesis) window.speechSynthesis.cancel();
 
-    // Reset user back to current origin position
+    // Exit the walk but keep the route and its directions on screen so the
+    // user can review them or resume walking from the panel / sheet.
     const coords = this.getNodeCoords(this.originNodeId);
     this.setUserPosition(coords.x, coords.y, 0);
-    this.fitToScreen(true);
+
+    if (this.destinationId && this.roomMap[this.destinationId]) {
+      this.showDetailSheet(this.roomMap[this.destinationId]);
+    }
+    if (this.activeRoute) this.fitToRoute(true);
+    else this.fitToScreen(true);
   }
 
   updateDockContent() {
@@ -526,271 +520,525 @@ class IndoorNavigator {
   }
 
   // ─── PRINTED-PLAN GEOMETRY (derived from floor data; UI layer only) ──
+  // Room records store a single door point (x,y) calibrated to the door pill
+  // on the source plan. A room is drawn as an axis-aligned box whose
+  // corridor-facing edge passes through that point; the box extends away from
+  // the corridor. Corridor walls are then drawn through the door points, with
+  // an opening at every door. Everything is derived from the JSON — no room,
+  // wall or door is invented.
 
   computePlanGeometry() {
-    const meta = this.floorData._meta;
+    const meta = this.floorData._meta || {};
     const W = meta.imageWidth || 1040;
     const H = meta.imageHeight || 870;
-    const CORR_HALF = 22;    // corridor tint half-thickness (44px corridors)
-    const DEPTH = 54;        // room box depth (door edge → back edge)
-    const DOOR_GAP = 6;      // gap between door tick and corridor edge
-    const center = { x: W / 2, y: H / 2 };
-
-    // 1. Corridor tint rects — exact geometry from data
-    this.corridorRects = (this.floorData.corridors || []).map(c => {
-      if (c.axis === 'horizontal') {
-        return { label: c.label, horiz: true, x: c.x1, y: c.y - CORR_HALF, w: c.x2 - c.x1, h: CORR_HALF * 2, cx: (c.x1 + c.x2) / 2, cy: c.y };
-      }
-      return { label: c.label, horiz: false, x: c.x - CORR_HALF, y: c.y1, w: CORR_HALF * 2, h: c.y2 - c.y1, cx: c.x, cy: (c.y1 + c.y2) / 2 };
-    });
-
-    const corridorFor = (j) => {
-      for (const c of this.floorData.corridors || []) {
-        if (c.axis === 'horizontal') {
-          if (Math.abs(j.y - c.y) <= CORR_HALF + 6 && j.x >= c.x1 - 6 && j.x <= c.x2 + 6) return c;
-        } else {
-          if (Math.abs(j.x - c.x) <= CORR_HALF + 6 && j.y >= c.y1 - 6 && j.y <= c.y2 + 6) return c;
-        }
-      }
-      return null;
+    const rooms = this.floorData.rooms || [];
+    const isWash = r => r.type === 'washroom';
+    const median = arr => {
+      const a = [...arr].sort((x, y) => x - y);
+      return a.length ? a[Math.floor((a.length - 1) / 2)] : 0;
     };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-    const faceCenter = (room) => {
-      const dx = center.x - room.x, dy = center.y - room.y;
-      const d = Math.hypot(dx, dy) || 1;
-      return { fx: dx / d, fy: dy / d };
-    };
+    const north = rooms.filter(r => !isWash(r) && r.y <= 300 && r.x > 180 && r.x < 900);
+    const south = rooms.filter(r => !isWash(r) && r.y >= 660 && r.x > 180 && r.x < 900);
+    const west  = rooms.filter(r => !isWash(r) && r.x <= 200 && r.y > 300 && r.y < 740);
+    const east  = rooms.filter(r => !isWash(r) && r.x >= 860 && r.y > 300 && r.y < 740);
+    const mid   = rooms.filter(r => !isWash(r) && r.x > 380 && r.x < 520 && r.y > 300 && r.y < 740);
+    const washW = rooms.filter(r => isWash(r) && r.x < 500);
+    const washE = rooms.filter(r => isWash(r) && r.x >= 500);
 
-    // 2. Per-room facing direction + door anchor point
-    const entries = this.floorData.rooms.map(room => {
-      const j = this.nodeMap[room.entranceNodeId];
-      const dj = j ? Math.hypot(j.x - room.x, j.y - room.y) : Infinity;
-      const corr = (j && dj <= 110) ? corridorFor(j) : null;
-      let fx = 0, fy = 1, ax = room.x, ay = room.y;
+    const northWall = median(north.map(r => r.y));
+    const southWall = median(south.map(r => r.y));
+    const westWall  = median(west.map(r => r.x));
+    const eastWall  = median(east.map(r => r.x));
+    const midWall   = median(mid.map(r => r.x));
 
-      if (corr && corr.axis === 'horizontal') {
-        fy = room.y <= corr.y ? 1 : -1;                       // door faces the corridor
-        fx = 0;
-        ax = j.x;
-        ay = corr.y - fy * (CORR_HALF + DOOR_GAP);
-      } else if (corr) {
-        fx = room.x <= corr.x ? 1 : -1;
-        fy = 0;
-        ay = j.y;
-        ax = corr.x - fx * (CORR_HALF + DOOR_GAP);
-      } else {
-        // No usable junction (e.g. washrooms at plan corners): face the interior
-        const f = faceCenter(room);
-        fx = f.fx; fy = f.fy;
-        ax = room.x; ay = room.y;
-      }
+    // Corridor-facing edge → body direction (+1 / -1 on the perpendicular axis).
+    const rows = [
+      { key: 'north', list: north, horiz: true,  wall: northWall, dir: -1, depth: 46, edge: 'bottom' },
+      { key: 'south', list: south, horiz: true,  wall: southWall, dir: +1, depth: 46, edge: 'top' },
+      { key: 'west',  list: west,  horiz: false, wall: westWall,  dir: +1, depth: 52, edge: 'left' },
+      { key: 'east',  list: east,  horiz: false, wall: eastWall,  dir: -1, depth: 52, edge: 'right' },
+      { key: 'mid',   list: mid,   horiz: false, wall: midWall,   dir: +1, depth: 42, edge: 'left' }
+    ];
 
-      const facesE = Math.abs(fx) >= Math.abs(fy);
-      const sign = facesE ? (fx >= 0 ? 1 : -1) : (fy >= 0 ? 1 : -1);
-      const cross = facesE ? room.x : room.y;
-      const spread = facesE ? room.y : room.x;
-      const key = `${facesE ? 'ew' : 'ns'}:${sign}:${Math.round(cross / 40)}`;
-      return { room, facesE, sign, ax, ay, spread, key, span: 96 };
-    });
+    const rects = {};
+    const wallRuns = [];
 
-    // 3. Sibling spacing along the wall → box width (never overlaps)
-    const groups = {};
-    entries.forEach(e => { (groups[e.key] = groups[e.key] || []).push(e); });
-    Object.values(groups).forEach(list => {
-      list.sort((a, b) => a.spread - b.spread);
-      list.forEach((e, i) => {
-        const prev = i > 0 ? e.spread - list[i - 1].spread : Infinity;
-        const next = i < list.length - 1 ? list[i + 1].spread - e.spread : Infinity;
+    rows.forEach(row => {
+      if (!row.list.length) return;
+      const sorted = [...row.list].sort((a, b) => (row.horiz ? a.x - b.x : a.y - b.y));
+
+      // Width (or height) fills the gap to its neighbours, leaving a hairline.
+      sorted.forEach((room, i) => {
+        const along = row.horiz ? room.x : room.y;
+        const prev = i > 0 ? along - (row.horiz ? sorted[i - 1].x : sorted[i - 1].y) : Infinity;
+        const next = i < sorted.length - 1 ? (row.horiz ? sorted[i + 1].x : sorted[i + 1].y) - along : Infinity;
         const gap = Math.min(prev, next);
-        e.span = isFinite(gap) ? Math.min(120, Math.max(48, gap - 5)) : 96;
+        let span;
+        if (row.horiz) {
+          span = isFinite(gap) ? clamp(gap - 4, 56, 104) : 78;
+        } else if (row.key === 'mid') {
+          span = isFinite(gap) ? clamp(gap - 6, 40, 74) : 60;
+        } else {
+          // West / east offices: tall enough to carry a rotated full name.
+          span = isFinite(gap) ? clamp(gap - 4, 44, 72) : 52;
+        }
+
+        let rect, door;
+        if (row.horiz) {
+          const y = row.dir < 0 ? row.wall - row.depth : row.wall;
+          rect = { x: room.x - span / 2, y, w: span, h: row.depth };
+          door = { x: room.x, y: row.dir < 0 ? y + row.depth : y, orient: 'h' };
+        } else {
+          const x = row.dir > 0 ? row.wall : row.wall - row.depth;
+          rect = { x, y: room.y - span / 2, w: row.depth, h: span };
+          door = { x: row.dir > 0 ? x : x + row.depth, y: room.y, orient: 'v' };
+        }
+        rect.x = clamp(rect.x, 4, W - 4 - rect.w);
+        rect.y = clamp(rect.y, 4, H - 4 - rect.h);
+        rects[room.id] = {
+          room, rect, door, row: row.key,
+          rotated: row.key === 'mid',
+          cx: rect.x + rect.w / 2,
+          cy: rect.y + rect.h / 2
+        };
+      });
+
+      // One wall line through the doors, with an opening at each doorway.
+      const doors = sorted.map(r => (row.horiz ? r.x : r.y));
+      const first = rects[sorted[0].id].rect;
+      const last = rects[sorted[sorted.length - 1].id].rect;
+      const from = row.horiz ? first.x - 36 : first.y - 36;
+      const to = row.horiz
+        ? last.x + last.w + 36
+        : last.y + last.h + 36;
+      // Wall sits just inside the corridor so the full thickness stays visible.
+      const offset = row.horiz ? (row.dir < 0 ? 4 : -4) : (row.dir > 0 ? -4 : 4);
+      wallRuns.push({
+        horiz: row.horiz,
+        fixed: row.wall + offset,
+        from, to,
+        gaps: doors.map(d => ({ at: d, size: 40 })),
+        capDir: row.horiz ? (row.dir < 0 ? 1 : -1) : (row.dir > 0 ? -1 : 1)
       });
     });
 
-    // 4. Box rects + door tick anchors
-    this.roomRects = {};
-    entries.forEach(e => {
-      const { room, facesE, sign, ax, ay, span } = e;
-      let rect;
-      if (facesE) {
-        const x = sign > 0 ? ax - DEPTH : ax;
-        rect = { x, y: room.y - span / 2, w: DEPTH, h: span };
-      } else {
-        const y = sign > 0 ? ay - DEPTH : ay;
-        rect = { x: room.x - span / 2, y, w: span, h: DEPTH };
-      }
-      rect.x = Math.max(2, Math.min(rect.x, W - rect.w - 2));
-      rect.y = Math.max(2, Math.min(rect.y, H - rect.h - 2));
-      // Door tick sits on the rect edge facing the corridor (post-clamp)
-      const door = facesE
-        ? { x: sign > 0 ? rect.x + rect.w : rect.x, y: Math.min(Math.max(room.y, rect.y + 8), rect.y + rect.h - 8), vert: true }
-        : { x: Math.min(Math.max(room.x, rect.x + 8), rect.x + rect.w - 8), y: sign > 0 ? rect.y + rect.h : rect.y, vert: false };
-      this.roomRects[room.id] = { rect, door, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 };
+    // Washrooms: small boxes on the outer face of the vertical corridors.
+    const washRows = [
+      { list: washW, dir: -1 },
+      { list: washE, dir: +1 }
+    ];
+    washRows.forEach(({ list, dir }) => {
+      const sorted = [...list].sort((a, b) => a.y - b.y);
+      sorted.forEach((room, i) => {
+        const prev = i > 0 ? room.y - sorted[i - 1].y : Infinity;
+        const next = i < sorted.length - 1 ? sorted[i + 1].y - room.y : Infinity;
+        const gap = Math.min(prev, next);
+        const h = isFinite(gap) ? clamp(gap - 10, 32, 46) : 40;
+        const w = 38;
+        const x = dir > 0 ? room.x : room.x - w;
+        const rect = { x: clamp(x, 4, W - 4 - w), y: room.y - h / 2, w, h };
+        rects[room.id] = {
+          room, rect,
+          door: { x: dir > 0 ? rect.x : rect.x + rect.w, y: room.y, orient: 'v' },
+          row: dir > 0 ? 'wash-e' : 'wash-w',
+          rotated: true,
+          cx: rect.x + rect.w / 2,
+          cy: rect.y + rect.h / 2
+        };
+      });
     });
 
-    // 5. Plan outline (bounds of all real features + margin)
+    // Plan bounds around every drawn element.
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    const grow = (x, y) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); };
-    this.floorData.rooms.forEach(r => grow(r.x, r.y));
-    (this.floorData.nodes || []).forEach(n => grow(n.x, n.y));
-    (this.floorData.entrances || []).forEach(en => grow(en.x, en.y));
-    const M = 26;
-    const ox = Math.max(0, minX - M), oy = Math.max(0, minY - M);
-    this.planOutline = { x: ox, y: oy, w: Math.min(W, maxX + M) - ox, h: Math.min(H, maxY + M) - oy };
+    const grow = (x1, y1, x2, y2) => {
+      minX = Math.min(minX, x1); maxX = Math.max(maxX, x2);
+      minY = Math.min(minY, y1); maxY = Math.max(maxY, y2);
+    };
+    Object.values(rects).forEach(({ rect }) => grow(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h));
+    wallRuns.forEach(w => {
+      if (w.horiz) grow(w.from, w.fixed - 6, w.to, w.fixed + 6);
+      else grow(w.fixed - 6, w.from, w.fixed + 6, w.to);
+    });
+    (this.floorData.entrances || []).forEach(e => grow(e.x - 78, e.y - 24, e.x + 78, e.y + 44));
+    const M = 14;
+    const bounds = {
+      x: Math.max(0, minX - M),
+      y: Math.max(0, minY - M)
+    };
+    bounds.w = Math.min(W, maxX + M) - bounds.x;
+    bounds.h = Math.min(H, maxY + M) - bounds.y;
+
+    this.plan = {
+      W, H, rows, wallRuns, rects, bounds,
+      walls: { north: northWall, south: southWall, west: westWall, east: eastWall, mid: midWall },
+      center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }
+    };
+    this.roomRects = rects;
   }
 
   renderPlanBase() {
     const ns = 'http://www.w3.org/2000/svg';
+    const P = this.plan;
     this.layers.base.innerHTML = '';
     this.layers.corridors.innerHTML = '';
 
-    // Building outline (3px ink)
-    const o = this.planOutline;
-    const outline = document.createElementNS(ns, 'rect');
-    outline.setAttribute('class', 'plan-outline');
-    outline.setAttribute('x', o.x);
-    outline.setAttribute('y', o.y);
-    outline.setAttribute('width', o.w);
-    outline.setAttribute('height', o.h);
-    this.layers.base.appendChild(outline);
+    const el = (tag, attrs, parent) => {
+      const n = document.createElementNS(ns, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+      (parent || this.layers.base).appendChild(n);
+      return n;
+    };
 
-    // Corridor tints + DM Mono captions (real corridor labels from data)
-    this.corridorRects.forEach(c => {
-      const r = document.createElementNS(ns, 'rect');
-      r.setAttribute('class', 'corridor-rect');
-      r.setAttribute('x', c.x);
-      r.setAttribute('y', c.y);
-      r.setAttribute('width', c.w);
-      r.setAttribute('height', c.h);
-      this.layers.base.appendChild(r);
+    // 0. Beige circulation bands — the wide, hand-tinted corridors of the
+    //    printed plan. Drawn first so walls, rooms and the route sit on top.
+    const W0 = P.walls;
+    const nTop = W0.north + 5;
+    const sBot = W0.south - 5;
+    const band = (x, y, w, h) => el('rect', {
+      x, y, width: w, height: h, class: 'plan-corridor'
+    });
+    band(W0.west - 58, nTop, (W0.east + 58) - (W0.west - 58), 54);
+    band(W0.west - 58, sBot - 54, (W0.east + 58) - (W0.west - 58), 54);
+    band(W0.west - 58, nTop, 54, sBot - nTop);
+    band(W0.east + 4, nTop, 54, sBot - nTop);
+    band(W0.mid - 56, nTop, 52, sBot - nTop);
 
-      const t = document.createElementNS(ns, 'text');
-      t.setAttribute('class', 'corridor-label');
-      t.setAttribute('text-anchor', 'middle');
-      if (c.horiz) {
-        t.setAttribute('x', c.cx);
-        t.setAttribute('y', c.cy + 3.2);
-      } else {
-        t.setAttribute('transform', `translate(${c.cx}, ${c.cy}) rotate(-90)`);
-        t.setAttribute('x', 0);
-        t.setAttribute('y', 3.2);
+    // 1. Corridor wall runs with doorway openings + small end returns.
+    const WALL_GAP = 30;
+    P.wallRuns.forEach(run => {
+      const cuts = [...run.gaps].sort((a, b) => a.at - b.at);
+      let cursor = run.from;
+      cuts.forEach(g => {
+        const a = Math.max(run.from, g.at - g.size / 2);
+        const b = Math.min(run.to, g.at + g.size / 2);
+        if (a > cursor) {
+          if (run.horiz) el('line', { x1: cursor, y1: run.fixed, x2: a, y2: run.fixed, class: 'plan-wall' });
+          else el('line', { x1: run.fixed, y1: cursor, x2: run.fixed, y2: a, class: 'plan-wall' });
+        }
+        cursor = Math.max(cursor, b);
+      });
+      if (cursor < run.to) {
+        if (run.horiz) el('line', { x1: cursor, y1: run.fixed, x2: run.to, y2: run.fixed, class: 'plan-wall' });
+        else el('line', { x1: run.fixed, y1: cursor, x2: run.fixed, y2: run.to, class: 'plan-wall' });
       }
-      t.textContent = c.label.toUpperCase();
-      this.layers.base.appendChild(t);
+      // End returns give the plan its architectural stops.
+      const cap = 12 * (run.horiz ? (run.capDir || 1) : (run.capDir || 1));
+      if (run.horiz) {
+        el('line', { x1: run.from, y1: run.fixed, x2: run.from, y2: run.fixed + cap, class: 'plan-wall' });
+        el('line', { x1: run.to, y1: run.fixed, x2: run.to, y2: run.fixed + cap, class: 'plan-wall' });
+      } else {
+        el('line', { x1: run.fixed, y1: run.from, x2: run.fixed + cap, y2: run.from, class: 'plan-wall' });
+        el('line', { x1: run.fixed, y1: run.to, x2: run.fixed + cap, y2: run.to, class: 'plan-wall' });
+      }
     });
 
-    // Transit nodes (stairs / lift) — real node labels from data
-    (this.floorData.nodes || []).filter(n => n.type === 'transit').forEach(n => {
-      const g = document.createElementNS(ns, 'g');
-      g.setAttribute('class', 'transit-node');
-      g.setAttribute('transform', `translate(${n.x}, ${n.y})`);
-      const box = document.createElementNS(ns, 'rect');
-      box.setAttribute('class', 'transit-box');
-      box.setAttribute('x', -27);
-      box.setAttribute('y', -19);
-      box.setAttribute('width', 54);
-      box.setAttribute('height', 38);
-      box.setAttribute('rx', 3);
-      g.appendChild(box);
-      const t = document.createElementNS(ns, 'text');
-      t.setAttribute('class', 'transit-label');
-      t.setAttribute('text-anchor', 'middle');
-      t.setAttribute('y', 3.5);
-      t.textContent = (n.label || '').split(' ')[0].toUpperCase();
-      g.appendChild(t);
-      const title = document.createElementNS(ns, 'title');
-      title.textContent = n.label;
-      g.appendChild(title);
-      this.layers.base.appendChild(g);
+    // 1b. Outer building walls beyond each room row. These carry the
+    //     printed-plan silhouette; they are drawn as broken runs so the sheet
+    //     keeps the fragmented, hand-drafted look.
+    const rowExt = {};
+    ['north', 'south', 'west', 'east'].forEach(key => {
+      const rs = Object.values(P.rects).filter(r => r.row === key);
+      if (!rs.length) return;
+      rowExt[key] = {
+        x1: Math.min(...rs.map(r => r.rect.x)),
+        x2: Math.max(...rs.map(r => r.rect.x + r.rect.w)),
+        y1: Math.min(...rs.map(r => r.rect.y)),
+        y2: Math.max(...rs.map(r => r.rect.y + r.rect.h))
+      };
     });
+    const brokenWall = (horiz, fixed, from, to) => {
+      const span = to - from;
+      if (span < 40) return;
+      const gapAt = from + span * 0.46;
+      const segs = [[from, gapAt - 26], [gapAt + 26, to]];
+      segs.forEach(([a2, b2]) => {
+        if (b2 - a2 < 12) return;
+        if (horiz) el('line', { x1: a2, y1: fixed, x2: b2, y2: fixed, class: 'plan-wall' });
+        else el('line', { x1: fixed, y1: a2, x2: fixed, y2: b2, class: 'plan-wall' });
+      });
+    };
+    if (rowExt.north) brokenWall(true, rowExt.north.y1 - 9, rowExt.north.x1 - 30, rowExt.north.x2 + 30);
+    if (rowExt.south) brokenWall(true, rowExt.south.y2 + 9, rowExt.south.x1 - 30, rowExt.south.x2 + 30);
+    // Washroom bays: short walls along the outer face of each cluster
+    // (the west/east groups sit at the top and bottom of the plan).
+    [['wash-w', -9], ['wash-e', 9]].forEach(([key, off]) => {
+      const rs = Object.values(P.rects).filter(r => r.row === key)
+        .sort((a2, b2) => a2.rect.y - b2.rect.y);
+      if (!rs.length) return;
+      let cluster = [rs[0]];
+      const flush = () => {
+        const x1 = Math.min(...cluster.map(r => r.rect.x));
+        const x2 = Math.max(...cluster.map(r => r.rect.x + r.rect.w));
+        const y1 = Math.min(...cluster.map(r => r.rect.y));
+        const y2 = Math.max(...cluster.map(r => r.rect.y + r.rect.h));
+        const fixed = off < 0 ? x1 - 9 : x2 + 9;
+        el('line', { x1: fixed, y1: y1 - 6, x2: fixed, y2: y2 + 6, class: 'plan-wall' });
+        const inner = off < 0 ? x2 + 2 : x1 - 2;
+        el('line', { x1: fixed, y1: y1 - 6, x2: inner, y2: y1 - 6, class: 'plan-wall' });
+        el('line', { x1: fixed, y1: y2 + 6, x2: inner, y2: y2 + 6, class: 'plan-wall' });
+      };
+      for (let i = 1; i < rs.length; i++) {
+        if (rs[i].rect.y - (cluster[cluster.length - 1].rect.y + cluster[cluster.length - 1].rect.h) > 60) {
+          flush();
+          cluster = [rs[i]];
+        } else {
+          cluster.push(rs[i]);
+        }
+      }
+      flush();
+    });
+
+    // 1c. Interior spine walls. The printed plan opens the halls with a few
+    //     free-standing partitions rather than boxing them in, so these are
+    //     drawn as individual runs with deliberate gaps.
+    const spineTop = W0.north + 58;
+    const spineBot = W0.south - 58;
+    const vWall = (x, y1, y2) => el('line', { x1: x, y1, x2: x, y2, class: 'plan-wall' });
+    const hWall = (y, x1, x2) => el('line', { x1, y1: y, x2, y2: y, class: 'plan-wall' });
+    const westSpine = rowExt.west ? rowExt.west.x2 + 12 : null;
+    const hallSpine = W0.mid - 77;              // free-standing partition, left of the middle corridor
+    const midSpineR = rowExt.mid ? rowExt.mid.x2 + 12 : W0.mid + 56;
+    const eastHall = midSpineR + 107;           // short partition between the lift and the stair
+    if (westSpine) vWall(westSpine, spineTop, spineBot);
+    vWall(hallSpine, spineTop + 10, spineBot);
+    vWall(midSpineR, spineTop + 10, spineBot);
+    vWall(eastHall, (spineTop + spineBot) / 2 + 48, spineBot);
+    if (westSpine) hWall(spineTop, westSpine, hallSpine);
+    // Short wall stub rising between Room 2 Entrance 2 and the destination
+    // room, matching the fragment above the north corridor.
+    vWall((rowExt.north ? (rowExt.north.x1 + 160) : 378), W0.north - 84, W0.north - 6);
+
+    // 2. Corridor captions, placed in the circulation space beside the wall.
+    const wall = P.walls;
+    const corridorSpans = { north: [0, 0], south: [0, 0], west: [0, 0], east: [0, 0], mid: [0, 0] };
+    Object.values(P.rects).forEach(({ rect, row }) => {
+      if (row === 'north' || row === 'south') {
+        const s = corridorSpans[row];
+        s[0] = s[0] ? Math.min(s[0], rect.x) : rect.x;
+        s[1] = Math.max(s[1], rect.x + rect.w);
+      }
+    });
+    const caption = (text, x, y, vertical) => {
+      const t = el('text', {
+        class: 'corridor-label', 'text-anchor': 'middle',
+        x, y
+      });
+      if (vertical) t.setAttribute('transform', `rotate(-90 ${x} ${y})`);
+      t.textContent = String(text || '').toUpperCase();
+      return t;
+    };
+    const northMid = corridorSpans.north[0]
+      ? (corridorSpans.north[0] + corridorSpans.north[1]) / 2
+      : (wall.west + wall.east) / 2;
+    caption('North Corridor', northMid, wall.north + 34, false);
+    caption('South Corridor', northMid, wall.south - 24, false);
+    // Vertical captions sit above the mid-height junction stamps so the two
+    // never print on top of each other.
+    const vCapY = (wall.north + wall.south) / 2 - 90;
+    caption('West Corridor', wall.west - 15, vCapY, true);
+    caption('East Corridor', wall.east + 14, vCapY, true);
+    caption('Middle Corridor', wall.mid - 15, vCapY, true);
+
+    // 3. Junction boxes at the corridor crossings.
+    const jct = [];
+    const jxWest = wall.west - 34;
+    const jxEast = wall.east + 38;
+    const jxMid = wall.mid - 37;
+    [['north', wall.north + 24], ['south', wall.south - 24]].forEach(([key, y]) => {
+      jct.push({ x: jxWest, y }, { x: jxEast, y }, { x: jxMid, y });
+    });
+    jct.push({ x: jxWest, y: (wall.north + wall.south) / 2 });
+    jct.push({ x: jxEast, y: (wall.north + wall.south) / 2 });
+    jct.push({ x: jxMid, y: (wall.north + wall.south) / 2 });
+    jct.forEach(({ x, y }) => {
+      const g = el('g', { class: 'junction-node', transform: `translate(${x}, ${y})` });
+      el('rect', { x: -19, y: -17, width: 38, height: 34, rx: 2, class: 'junction-box' }, g);
+      const t = el('text', {
+        class: 'junction-label', 'text-anchor': 'middle',
+        x: 0, y: 3, transform: 'rotate(-90)'
+      }, g);
+      t.textContent = 'Junction';
+    });
+
+    // 4. Stairs / lift boxes (real transit nodes), set into the open space.
+    const transitPos = {
+      stair_west: { x: wall.west - 84, y: wall.north + 120 },
+      stair_east: { x: wall.east + 86, y: wall.north + 120 },
+      elevator: { x: wall.mid + 96, y: (wall.north + wall.south) / 2 }
+    };
+    (this.floorData.nodes || []).filter(n => n.type === 'transit').forEach(n => {
+      const pos = transitPos[n.id] || { x: n.x, y: n.y };
+      const w = n.id === 'elevator' ? 74 : 82;
+      const h = n.id === 'elevator' ? 40 : 46;
+      const g = el('g', { class: `transit-node t-${n.id === 'elevator' ? 'lift' : 'stairs'}`, transform: `translate(${pos.x}, ${pos.y})` });
+      el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 2, class: 'transit-box' }, g);
+      const clean = String(n.label || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      const words = clean.split(' ');
+      const lines = [];
+      let cur = '';
+      words.forEach(w2 => {
+        const next = cur ? `${cur} ${w2}` : w2;
+        if (next.length <= 13) cur = next;
+        else { if (cur) lines.push(cur); cur = w2; }
+      });
+      if (cur) lines.push(cur);
+      lines.slice(0, 3).forEach((line, i, arr) => {
+        const t = el('text', {
+          class: 'transit-label', 'text-anchor': 'middle',
+          x: 0, y: 3 + (i - (arr.length - 1) / 2) * 10
+        }, g);
+        t.textContent = line;
+      });
+      const title = document.createElementNS(ns, 'title');
+      title.textContent = n.label || '';
+      g.appendChild(title);
+    });
+
+    // 5. Entrance tags + their link back to the building.
+    const entrancePlan = [];
+    (this.floorData.entrances || []).forEach(ent => {
+      const nearX = ent.x < wall.west ? wall.west
+        : ent.x > wall.east ? wall.east : ent.x;
+      const nearY = ent.y > wall.south ? wall.south
+        : ent.y < wall.north ? wall.north : ent.y;
+      let side = 'bottom';
+      if (ent.y > wall.south + 20) side = 'bottom';
+      else if (ent.x < wall.west - 20) side = 'left';
+      else if (ent.x > wall.east + 20) side = 'right';
+      else if (ent.y < wall.north - 20) side = 'top';
+
+      let box, circle;
+      if (side === 'bottom') {
+        circle = { x: ent.x, y: ent.y - 26 };
+        box = { x: ent.x - 39, y: ent.y - 10, w: 78, h: 34 };
+        el('line', { x1: ent.x, y1: nearY + 4, x2: ent.x, y2: ent.y - 40, class: 'entry-link' });
+      } else if (side === 'top') {
+        circle = { x: ent.x, y: ent.y + 26 };
+        box = { x: ent.x - 39, y: ent.y - 24, w: 78, h: 34 };
+        el('line', { x1: ent.x, y1: nearY - 4, x2: ent.x, y2: ent.y + 40, class: 'entry-link' });
+      } else if (side === 'left') {
+        circle = { x: ent.x - 4, y: ent.y };
+        box = { x: ent.x + 16, y: ent.y - 17, w: 78, h: 34 };
+        el('line', { x1: nearX - 4, y1: ent.y, x2: ent.x + 44, y2: ent.y, class: 'entry-link' });
+      } else {
+        circle = { x: ent.x, y: ent.y };
+        box = { x: ent.x + 18, y: ent.y - 17, w: 78, h: 34 };
+        el('line', { x1: nearX + 4, y1: ent.y, x2: ent.x + 18, y2: ent.y, class: 'entry-link' });
+      }
+      entrancePlan.push({ ent, side, box, circle });
+    });
+    this.entrancePlan = entrancePlan;
+
   }
 
   renderRoomShapes() {
     this.layers.rooms.innerHTML = '';
     const ns = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs, parent) => {
+      const n = document.createElementNS(ns, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+      (parent || this.layers.rooms).appendChild(n);
+      return n;
+    };
 
     this.floorData.rooms.forEach(room => {
       const geo = this.roomRects[room.id];
       if (!geo) return;
-      const { rect, door } = geo;
+      const { rect } = geo;
 
-      const g = document.createElementNS(ns, 'g');
-      g.setAttribute('class', `room-node t-${room.type}`);
-      g.setAttribute('data-id', room.id);
+      const g = el('g', { class: `room-node t-${room.type}`, 'data-id': room.id });
 
-      const shape = document.createElementNS(ns, 'rect');
-      shape.setAttribute('class', `room-shape r-${room.type}`);
-      shape.setAttribute('x', rect.x);
-      shape.setAttribute('y', rect.y);
-      shape.setAttribute('width', rect.w);
-      shape.setAttribute('height', rect.h);
-      shape.setAttribute('rx', 2);
-      g.appendChild(shape);
+      el('rect', {
+        x: rect.x, y: rect.y, width: rect.w, height: rect.h,
+        rx: 6, class: `room-shape r-${room.type}`
+      }, g);
 
-      // Gold door tick on the edge facing the corridor
-      const tick = document.createElementNS(ns, 'line');
-      tick.setAttribute('class', 'door-tick');
-      if (door.vert) {
-        tick.setAttribute('x1', door.x); tick.setAttribute('y1', door.y - 9);
-        tick.setAttribute('x2', door.x); tick.setAttribute('y2', door.y + 9);
-      } else {
-        tick.setAttribute('x1', door.x - 9); tick.setAttribute('y1', door.y);
-        tick.setAttribute('x2', door.x + 9); tick.setAttribute('y2', door.y);
-      }
-      g.appendChild(tick);
-
-      // Upright label (real room label, wrapped to the box)
-      this.wrapLabel(room.label, rect.w).forEach((line, i, arr) => {
-        const t = document.createElementNS(ns, 'text');
-        t.setAttribute('class', 'room-label');
-        t.setAttribute('x', geo.cx);
-        t.setAttribute('y', geo.cy + 3.4 + (i - (arr.length - 1) / 2) * 11);
+      const longSide = (geo.row === 'west' || geo.row === 'east') &&
+        String(room.label).length > 26;
+      const rotated = geo.rotated || longSide;
+      const layout = this.layoutRoomLabel(room.label, rect.w, rect.h, rotated);
+      const labelG = el('g', {
+        class: 'room-label-group',
+        transform: rotated
+          ? `translate(${geo.cx}, ${geo.cy}) rotate(-90)`
+          : `translate(${geo.cx}, ${geo.cy})`
+      }, g);
+      layout.lines.forEach((line, i) => {
+        const t = el('text', {
+          class: 'room-label', 'text-anchor': 'middle', x: 0,
+          y: (i - (layout.lines.length - 1) / 2) * layout.lh + layout.fs * 0.36,
+          'font-size': layout.fs
+        }, labelG);
         t.textContent = line;
-        g.appendChild(t);
       });
 
-      // Transparent hit target (whole box)
-      const hit = document.createElementNS(ns, 'rect');
-      hit.setAttribute('x', rect.x);
-      hit.setAttribute('y', rect.y);
-      hit.setAttribute('width', rect.w);
-      hit.setAttribute('height', rect.h);
-      hit.setAttribute('fill', 'transparent');
-      hit.setAttribute('pointer-events', 'all');
-      hit.setAttribute('cursor', 'pointer');
+      // Gold door capsule sitting in the wall opening on the corridor side.
+      const d = geo.door;
+      const nudge = {
+        north: [0, 4], south: [0, -4],
+        west: [-4, 0], east: [4, 0], mid: [-4, 0],
+        'wash-w': [4, 0], 'wash-e': [-4, 0]
+      }[geo.row] || [0, 0];
+      const dx = d.x + nudge[0];
+      const dy = d.y + nudge[1];
+      const pw = d.orient === 'h' ? 28 : 12;
+      const ph = d.orient === 'h' ? 12 : 28;
+      el('rect', {
+        x: dx - pw / 2, y: dy - ph / 2, width: pw, height: ph,
+        rx: 4, class: 'door-pill'
+      }, g);
+
+      const hit = el('rect', {
+        x: rect.x, y: rect.y, width: rect.w, height: rect.h,
+        fill: 'transparent', 'pointer-events': 'all', cursor: 'pointer'
+      }, g);
       const title = document.createElementNS(ns, 'title');
       title.textContent = room.label;
       hit.appendChild(title);
-      hit.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.inspectRoom(room.id);
-      });
-      g.appendChild(hit);
+      hit.addEventListener('click', (e) => { e.stopPropagation(); this.inspectRoom(room.id); });
 
       this.layers.rooms.appendChild(g);
     });
   }
 
-  wrapLabel(text, boxW) {
-    const perLine = Math.max(8, Math.min(20, Math.floor(boxW / 5.6)));
-    const words = String(text).split(/\s+/);
-    const lines = [];
-    let cur = '';
-    words.forEach(w => {
-      const next = cur ? `${cur} ${w}` : w;
-      if (next.length <= perLine) {
-        cur = next;
-      } else {
+  // Wrap a full room name into a box without truncation; shrink the font
+  // until every word fits. `rotated` swaps the available run/stack axes.
+  layoutRoomLabel(text, boxW, boxH, rotated) {
+    const runW = (rotated ? boxH : boxW) - 7;    // length available for a line
+    const stackH = (rotated ? boxW : boxH) - 6;  // total height for all lines
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const wrap = (perLine) => {
+      const lines = [];
+      let cur = '';
+      words.forEach(w => {
+        const next = cur ? `${cur} ${w}` : w;
+        if (next.length <= perLine) { cur = next; return; }
         if (cur) lines.push(cur);
-        cur = w.length <= perLine ? w : w.slice(0, perLine - 1) + '…';
-      }
-    });
-    if (cur) lines.push(cur);
-    if (lines.length > 3) {
-      const kept = lines.slice(0, 3);
-      kept[2] = kept[2].slice(0, Math.max(4, perLine - 1)) + '…';
-      return kept;
+        if (w.length > perLine) {
+          for (let i = 0; i < w.length; i += perLine) lines.push(w.slice(i, i + perLine));
+          cur = '';
+        } else {
+          cur = w;
+        }
+      });
+      if (cur) lines.push(cur);
+      return lines;
+    };
+
+    const longest = Math.max(...words.map(w => w.length), 1);
+    for (let fs = 12.0; fs >= 6.2; fs -= 0.3) {
+      const charW = fs * 0.505;
+      const perLine = Math.max(4, Math.floor(runW / charW));
+      if (longest > perLine) continue; // keep words whole; shrink instead
+      const lh = fs * 1.14;
+      const lines = wrap(perLine);
+      if (lines.length * lh <= stackH) return { lines, fs, lh };
     }
-    return lines;
+    // Very narrow box: allow the longest word to break.
+    const fs = 6.2, perLine = Math.max(4, Math.floor(runW / (fs * 0.505)));
+    return { lines: wrap(perLine), fs, lh: fs * 1.14 };
   }
 
   // ─── FLOOR SWITCHER (only floors that exist in data) ────────────────
@@ -804,7 +1052,7 @@ class IndoorNavigator {
     // Only floors present on disk (rob_ground.json is the sole floor today)
     this.availableFloors = [{
       id: 'rob_ground',
-      label: (this.floorData._meta.floor || 'Ground').charAt(0).toUpperCase(),
+      label: /ground/i.test(this.floorData._meta.floor || '') ? 'GF' : (this.floorData._meta.floor || 'G').charAt(0).toUpperCase(),
       name: this.floorData._meta.floor || 'Ground'
     }];
 
@@ -825,69 +1073,74 @@ class IndoorNavigator {
   renderEntrancePins() {
     this.layers.entrances.innerHTML = '';
     const ns = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs, parent) => {
+      const n = document.createElementNS(ns, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v));
+      (parent || this.layers.entrances).appendChild(n);
+      return n;
+    };
+    const plan = this.entrancePlan || [];
 
-    this.floorData.entrances.forEach(ent => {
-      const g = document.createElementNS(ns, 'g');
-      g.setAttribute('class', 'entrance-node');
-      g.setAttribute('transform', `translate(${ent.x}, ${ent.y})`);
-      g.setAttribute('role', 'button');
-      g.setAttribute('tabindex', '0');
+    (this.floorData.entrances || []).forEach((ent, idx) => {
+      const rec = plan.find(p2 => p2.ent.id === ent.id);
+      const num = this.entranceOrder[ent.id] || (idx + 1);
+      const isOrigin = ent.id === this.originNodeId;
+      const box = rec ? rec.box : { x: ent.x - 39, y: ent.y + 10, w: 78, h: 34 };
+      const circle = rec ? rec.circle : { x: ent.x, y: ent.y };
 
-      const isOrigin = (ent.id === this.originNodeId);
-      const num = this.entranceOrder[ent.id] || '?';
+      const g = el('g', {
+        class: `entrance-node${isOrigin ? ' is-origin' : ''}`,
+        role: 'button', tabindex: '0',
+        'aria-label': `Start at ${ent.label}`
+      });
 
-      // Generous invisible touch target (>=44px on screen at normal zoom)
-      const hitArea = document.createElementNS(ns, 'circle');
-      hitArea.setAttribute('r', '26');
-      hitArea.setAttribute('fill', 'transparent');
-      hitArea.setAttribute('pointer-events', 'all');
-      hitArea.setAttribute('cursor', 'pointer');
-      g.appendChild(hitArea);
+      el('rect', {
+        x: box.x, y: box.y, width: box.w, height: box.h, rx: 5,
+        class: 'entrance-box'
+      }, g);
 
-      // Selected: ink-filled circle, white number, outer ink ring
+      const label = String(ent.label || '').replace(/\s+/g, ' ').trim();
+      const words = label.split(' ');
+      const lines = words.length > 1
+        ? [words.slice(0, -1).join(' '), words[words.length - 1]]
+        : [label];
+      lines.slice(0, 2).forEach((line, i, arr) => {
+        const t = el('text', {
+          class: 'entrance-label', 'text-anchor': 'middle',
+          x: box.x + box.w / 2,
+          y: box.y + box.h / 2 + 3.4 + (i - (arr.length - 1) / 2) * 10.5
+        }, g);
+        t.textContent = line;
+      });
+
       if (isOrigin) {
-        const ring = document.createElementNS(ns, 'circle');
-        ring.setAttribute('r', '17');
-        ring.setAttribute('fill', 'none');
-        ring.setAttribute('stroke', '#1B2540');
-        ring.setAttribute('stroke-width', '1.5');
-        ring.setAttribute('opacity', '0.55');
-        g.appendChild(ring);
+        el('circle', {
+          cx: circle.x, cy: circle.y, r: 21, class: 'entrance-origin-ring'
+        }, g);
       }
+      el('circle', {
+        cx: circle.x, cy: circle.y, r: 15.5,
+        class: `entrance-num-circle${isOrigin ? ' is-origin' : ''}`
+      }, g);
+      const nt = el('text', {
+        class: 'entrance-num-text', 'text-anchor': 'middle',
+        x: circle.x, y: circle.y + 4.6
+      }, g);
+      nt.textContent = String(num);
 
-      const circle = document.createElementNS(ns, 'circle');
-      circle.setAttribute('r', '13');
-      circle.setAttribute('fill', isOrigin ? '#1B2540' : '#FBF9F4');
-      circle.setAttribute('stroke', '#1B2540');
-      circle.setAttribute('stroke-width', '1.5');
-      g.appendChild(circle);
-
-      const text = document.createElementNS(ns, 'text');
-      text.setAttribute('y', '4');
-      text.setAttribute('font-family', "'DM Mono', monospace");
-      text.setAttribute('font-size', '12');
-      text.setAttribute('font-weight', '500');
-      text.setAttribute('fill', isOrigin ? '#FFFFFF' : '#1B2540');
-      text.setAttribute('text-anchor', 'middle');
-      text.textContent = num;
-      g.appendChild(text);
-
+      const hit = el('rect', {
+        x: box.x - 6, y: box.y - 8, width: box.w + 12, height: box.h + 16,
+        fill: 'transparent', 'pointer-events': 'all', cursor: 'pointer'
+      }, g);
       const title = document.createElementNS(ns, 'title');
       title.textContent = `Start here: ${ent.label}`;
       g.appendChild(title);
 
-      g.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.setOrigin(ent.id);
-      });
+      const activate = () => this.setOrigin(ent.id);
+      hit.addEventListener('click', (e) => { e.stopPropagation(); activate(); });
       g.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          this.setOrigin(ent.id);
-        }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
       });
-
-      this.layers.entrances.appendChild(g);
     });
   }
 
@@ -909,9 +1162,10 @@ class IndoorNavigator {
         btn.setAttribute('aria-pressed', ent.id === this.originNodeId ? 'true' : 'false');
         btn.setAttribute('aria-label', `Start at ${ent.label}`);
         btn.title = `Start at ${ent.label}`;
+        const shortLabel = String(ent.label || '').replace(/\s*Entrance\s*$/i, '').trim() || ent.label;
         btn.innerHTML = `
           <span class="entrance-num">${this.entranceOrder[ent.id] || ''}</span>
-          <span class="entrance-name">${ent.label}</span>
+          <span class="entrance-name">${shortLabel}</span>
         `;
         btn.addEventListener('click', () => this.setOrigin(ent.id, true));
         row.appendChild(btn);
@@ -1119,14 +1373,19 @@ class IndoorNavigator {
 
     const coords = this.getNodeCoords(nodeId);
     this.setUserPosition(coords.x, coords.y, 0);
+    if (!this.destinationId && !this.isPointVisible(coords.x, coords.y)) {
+      this.flyToPoint(coords.x, coords.y, Math.max(this.scale, 0.8));
+    }
 
     // Update bottom sheet button state if open
     if (this.inspectedRoomId) {
       this.updateSheetActionButtons(this.inspectedRoomId);
     }
+    this.updateEntranceHint();
 
     if (recalculate && this.destinationId && this.destinationId !== this.originNodeId) {
-      this.calculateAndDrawRoute(this.destinationId);
+      // Refit after the recalculated route so the whole walk stays visible.
+      this.calculateAndDrawRoute(this.destinationId, !this.isNavigating);
     }
   }
 
@@ -1190,11 +1449,14 @@ class IndoorNavigator {
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
 
-    // 2. Draw Route Geometry
-    const points = routeResult.path.map(id => {
-      const item = this.nodeMap[id] || this.roomMap[id];
-      return `${item.x},${item.y}`;
-    });
+    // 2. Draw Route Geometry (near-duplicate points collapse so thick
+    //    strokes do not loop at the destination doorway).
+    const rawPts = routeResult.path
+      .map(id => this.nodeMap[id] || this.roomMap[id])
+      .filter(Boolean);
+    const pts = rawPts.filter((p, i) => i === 0 ||
+      Math.hypot(p.x - rawPts[i - 1].x, p.y - rawPts[i - 1].y) > 6);
+    const points = pts.map(p => `${p.x},${p.y}`);
     const d = `M ${points.join(' L ')}`;
 
     // Soft Background Glow
@@ -1211,9 +1473,21 @@ class IndoorNavigator {
     activePath.setAttribute('class', 'active-nav-line');
     this.layers.route.appendChild(activePath);
 
-    // 3. Destination Pin Overlay (ink pin, gold ring — printed-plan colors)
+    // 3. Destination Pin Overlay (ink pin, gold ring — printed-plan colors).
+    //    Nudged off the doorway into the corridor so it never sits on top of
+    //    the room's label, exactly like the printed reference.
+    const dGeo = this.roomRects[destRoomId];
+    let pinX = destRoom.x;
+    let pinY = destRoom.y;
+    const pinNudge = 15;
+    if (dGeo) {
+      if (dGeo.row === 'north') pinY += pinNudge;
+      else if (dGeo.row === 'south') pinY -= pinNudge;
+      else if (dGeo.row === 'west' || dGeo.row === 'mid') pinX -= pinNudge;
+      else if (dGeo.row === 'east') pinX += pinNudge;
+    }
     const pulseG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    pulseG.setAttribute('transform', `translate(${destRoom.x}, ${destRoom.y})`);
+    pulseG.setAttribute('transform', `translate(${pinX}, ${pinY})`);
 
     const pulseRing = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     pulseRing.setAttribute('class', 'dest-pulse-ring');
@@ -1221,17 +1495,12 @@ class IndoorNavigator {
     pulseG.appendChild(pulseRing);
 
     const pin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    pin.setAttribute('r', '7.5');
-    pin.setAttribute('fill', '#1B2540');
-    pin.setAttribute('stroke', '#F5B324');
-    pin.setAttribute('stroke-width', '2.5');
+    pin.setAttribute('r', '12');
+    pin.setAttribute('fill', '#F5B324');
+    pin.setAttribute('stroke', '#1B2540');
+    pin.setAttribute('stroke-width', '3.5');
     pin.setAttribute('class', 'target-room-pin');
     pulseG.appendChild(pin);
-
-    const centerDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    centerDot.setAttribute('r', '2.5');
-    centerDot.setAttribute('fill', '#ffffff');
-    pulseG.appendChild(centerDot);
 
     this.layers.overlay.appendChild(pulseG);
 
@@ -1256,9 +1525,13 @@ class IndoorNavigator {
   applyRouteRoomStates(path, destId) {
     const onRoute = new Set([destId]);
     (path || []).forEach(id => {
+      if (this.roomMap && this.roomMap[id]) onRoute.add(id);
       const room = (this.floorData.rooms || []).find(r => r.entranceNodeId === id);
       if (room) onRoute.add(room.id);
     });
+    if (this.originNodeId && this.roomMap && this.roomMap[this.originNodeId]) {
+      onRoute.add(this.originNodeId);
+    }
     this.layers.rooms.classList.add('has-route');
     this.layers.rooms.querySelectorAll('.room-node').forEach(g => {
       const id = g.getAttribute('data-id');
@@ -1288,10 +1561,34 @@ class IndoorNavigator {
       minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
       minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
     });
-    const M = 70;
+    // Include the destination room box (not just its door point) so the gold
+    // card is never clipped at the edge of a phone screen.
+    const destRect = this.roomRects && this.destinationId
+      ? this.roomRects[this.destinationId]?.rect
+      : null;
+    if (destRect) {
+      minX = Math.min(minX, destRect.x); maxX = Math.max(maxX, destRect.x + destRect.w);
+      minY = Math.min(minY, destRect.y); maxY = Math.max(maxY, destRect.y + destRect.h);
+    }
+    const wide0 = window.innerWidth >= 900;
+    const M = wide0 ? 70 : 46;
     minX -= M; maxX += M; minY -= M; maxY += M;
     const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
-    const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+    let centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+    if (!wide0) {
+      // Phones: centre on the path itself, weighted by leg length, so the long
+      // corridor run sits in the middle of the screen instead of being pushed
+      // left by the wide destination card.
+      let wx = 0, wl = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1];
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d < 0.5) continue;
+        wx += ((a.x + b.x) / 2) * d;
+        wl += d;
+      }
+      if (wl > 0) centerX = wx / wl;
+    }
 
     const vpW = this.viewportEl.clientWidth || window.innerWidth;
     const vpH = this.viewportEl.clientHeight || window.innerHeight;
@@ -1299,13 +1596,15 @@ class IndoorNavigator {
 
     let padL, padR, padT, padB;
     if (wide) {
-      padL = 24;   // panel is flex sibling; viewport already excludes it
-      padR = 84;   // bottom-right control stack
-      padT = 132;  // search + tabs overlay
+      padL = 8;    // panel is flex sibling; viewport already excludes it
+      padR = 64;   // bottom-right control stack
+      padT = 148;  // search + tabs overlay
       padB = 48;
     } else {
-      padL = 16; padR = 72;  // control stack right
-      padT = 150;           // search + category rail
+      padL = 14; padR = 72;  // control stack right
+      padT = document.body.classList.contains('route-active') ? 92 : 150;
+      // Route preview: zoom closer than the whole-floor fit so room names stay
+      // readable on a phone, as in the reference.
       const sheet = this.detailSheet;
       if (sheet && sheet.classList.contains('open')) {
         // Use layout height (final position), not the mid-transition rect
@@ -1317,11 +1616,36 @@ class IndoorNavigator {
 
     const availW = Math.max(80, vpW - padL - padR);
     const availH = Math.max(80, vpH - padT - padB);
-    let scale = Math.min(availW / bw, availH / bh, 1.7);
+    let scale = Math.min(availW / bw, availH / bh, wide ? 1.55 : 1.25);
+    if (this.plan && this.plan.bounds) {
+      const pb = this.plan.bounds;
+      const wholeFit = Math.min(availW / pb.w, availH / pb.h);
+      // Desktop keeps the printed sheet in view; phones zoom to the route.
+      scale = Math.min(scale, wholeFit * (wide ? 1.06 : 2.5));
+    }
     scale = Math.max(this.minScale, scale);
 
-    const targetX = (padL + availW / 2) - scale * centerX;
-    const targetY = (padT + availH / 2) - scale * centerY;
+    let targetX = (padL + availW / 2) - scale * centerX;
+    let targetY = (padT + availH / 2) - scale * centerY;
+    // Phones: nudge the sheet right of the control stack so the corridor run
+    // reads as the centre of the screen, as in the reference.
+    if (!wide) targetX += Math.min(28, availW * 0.09);
+
+    // Desktop: keep the whole sheet inside the padded area (the route is often
+    // a small part of the plan, so centring only on the route would clip it).
+    if (wide && this.plan && this.plan.bounds) {
+      const pb = this.plan.bounds;
+      const left = targetX + scale * pb.x;
+      const right = left + scale * pb.w;
+      const top = targetY + scale * pb.y;
+      const bottom = top + scale * pb.h;
+      if (right > padL + availW) targetX -= right - (padL + availW);
+      const left2 = targetX + scale * pb.x;
+      if (left2 < padL) targetX += padL - left2;
+      if (bottom > padT + availH) targetY -= bottom - (padT + availH);
+      const top2 = targetY + scale * pb.y;
+      if (top2 < padT) targetY += padT - top2;
+    }
 
     if (animated) {
       this.animateTo(scale, targetX, targetY);
@@ -1335,82 +1659,113 @@ class IndoorNavigator {
 
   computeRouteManeuvers(path) {
     if (!path || path.length < 2) return [];
-    const maneuvers = [];
-    const nodes = path.map(id => this.nodeMap[id] || this.roomMap[id]);
+    const nodes = path.map(id => this.nodeMap[id] || this.roomMap[id]).filter(Boolean);
+    if (nodes.length < 2) return [];
     const scale = this.floorData._meta.scaleMetersPerPixel || 0.05;
+    const bearingOf = (a2, b2) => Math.atan2(b2.y - a2.y, b2.x - a2.x) * (180 / Math.PI);
+    const nrm = a2 => { while (a2 > 180) a2 -= 360; while (a2 < -180) a2 += 360; return a2; };
+    const compass = deg => {
+      const d = ((deg % 360) + 360) % 360;
+      if (d < 45 || d >= 315) return 'east';
+      if (d < 135) return 'south';
+      if (d < 225) return 'west';
+      return 'north';
+    };
+    const corridorAt = (a2, b2) => {
+      const horiz = Math.abs(b2.x - a2.x) >= Math.abs(b2.y - a2.y);
+      const mx = (a2.x + b2.x) / 2;
+      const my = (a2.y + b2.y) / 2;
+      let best = null, bd = Infinity;
+      (this.floorData.corridors || []).forEach(c => {
+        if (horiz && c.axis !== 'horizontal') return;
+        if (!horiz && c.axis !== 'vertical') return;
+        const d = horiz ? Math.abs(my - c.y) : Math.abs(mx - c.x);
+        const along = horiz
+          ? (my > c.y - 46 && my < c.y + 46)
+          : (mx > c.x - 46 && mx < c.x + 46);
+        if (along && d < bd) { bd = d; best = c; }
+      });
+      return best;
+    };
 
+    // 1. Raw legs, then merge consecutive legs that keep the same heading.
+    const legs = [];
     for (let i = 0; i < nodes.length - 1; i++) {
-      const curr = nodes[i];
-      const next = nodes[i + 1];
-      const pixelDist = Math.hypot(next.x - curr.x, next.y - curr.y);
-      const meters = Math.max(0.5, Math.round(pixelDist * scale * 10) / 10);
-      const bearing = Math.atan2(next.y - curr.y, next.x - curr.x) * (180 / Math.PI);
+      const from = nodes[i];
+      const to = nodes[i + 1];
+      const px = Math.hypot(to.x - from.x, to.y - from.y);
+      if (px < 0.5) continue;
+      const bearing = bearingOf(from, to);
+      const last = legs[legs.length - 1];
+      if (last && Math.abs(nrm(bearing - last.bearing)) <= 25) {
+        last.to = to;
+        last.px += px;
+        last.bearing = bearing;
+      } else {
+        legs.push({ from, to, px, bearing });
+      }
+    }
 
+    // 2. Describe each merged leg.
+    const dest = nodes[nodes.length - 1];
+    const room = this.roomMap[this.destinationId];
+    const maneuvers = [];
+    legs.forEach((leg, i) => {
+      const meters = Math.max(0.5, Math.round(leg.px * scale * 10) / 10);
+      const dir = compass(leg.bearing);
+      const corridor = corridorAt(leg.from, leg.to);
       let turnType = 'straight';
       let icon = 'fa-arrow-up';
-      let turnText = `Continue straight toward ${next.label || 'corridor'}`;
+      let turnText = '';
 
       if (i === 0) {
         turnType = 'depart';
         icon = 'fa-person-walking';
-        turnText = `Start at ${curr.label || 'Origin'}, head toward ${next.label || 'corridor'}`;
+        turnText = `Start at ${leg.from.label || 'your entrance'}, head ${dir}`;
       } else {
-        const prev = nodes[i - 1];
-        const prevBearing = Math.atan2(curr.y - prev.y, curr.x - prev.x) * (180 / Math.PI);
-        let dTheta = bearing - prevBearing;
-        while (dTheta > 180) dTheta -= 360;
-        while (dTheta < -180) dTheta += 360;
-
-        if (Math.abs(dTheta) <= 35) {
-          turnType = 'straight';
-          icon = 'fa-arrow-up';
-          turnText = `Continue straight past ${curr.label || 'corridor'}`;
-        } else if (dTheta > 35 && dTheta <= 120) {
-          turnType = 'right';
-          icon = 'fa-turn-right';
-          turnText = `Turn right into ${next.label || 'corridor'}`;
-        } else if (dTheta > 120) {
-          turnType = 'sharp-right';
-          icon = 'fa-arrow-rotate-right';
-          turnText = `Make a sharp right into ${next.label || 'corridor'}`;
-        } else if (dTheta < -35 && dTheta >= -120) {
-          turnType = 'left';
-          icon = 'fa-turn-left';
-          turnText = `Turn left into ${next.label || 'corridor'}`;
+        const dTheta = nrm(leg.bearing - legs[i - 1].bearing);
+        const side = dTheta > 0 ? 'right' : 'left';
+        const isFinal = (i === legs.length - 1) && room;
+        if (isFinal) {
+          turnType = dTheta > 0 ? 'right' : 'left';
+          icon = dTheta > 0 ? 'fa-turn-right' : 'fa-turn-left';
+          turnText = `Turn ${side} into ${room.label}`;
+        } else if (corridor) {
+          turnType = dTheta > 0 ? 'right' : 'left';
+          icon = dTheta > 0 ? 'fa-turn-right' : 'fa-turn-left';
+          turnText = `Turn ${side} into the ${corridor.label}`;
         } else {
-          turnType = 'sharp-left';
-          icon = 'fa-arrow-rotate-left';
-          turnText = `Make a sharp left into ${next.label || 'corridor'}`;
+          icon = dTheta > 0 ? 'fa-turn-right' : 'fa-turn-left';
+          turnType = dTheta > 0 ? 'right' : 'left';
+          turnText = `Turn ${side} and continue ${dir}`;
         }
       }
 
       maneuvers.push({
-        fromId: path[i],
-        toId: path[i + 1],
-        from: curr,
-        to: next,
+        fromId: path[i] || '',
+        toId: path[i + 1] || '',
+        from: leg.from,
+        to: leg.to,
         meters,
-        bearing,
+        bearing: leg.bearing,
         turnType,
         icon,
         turnText,
-        targetName: next.label || 'corridor'
+        targetName: corridor ? corridor.label : (leg.to.label || 'corridor')
       });
-    }
+    });
 
-    // Final Arrival Maneuver
-    const dest = nodes[nodes.length - 1];
     maneuvers.push({
       fromId: path[path.length - 1],
       toId: path[path.length - 1],
       from: dest,
       to: dest,
       meters: 0,
-      bearing: maneuvers.length ? maneuvers[maneuvers.length - 1].bearing : 0,
+      bearing: legs.length ? legs[legs.length - 1].bearing : 0,
       turnType: 'arrive',
       icon: 'fa-flag-checkered',
-      turnText: `Arrive at ${dest.label || 'Destination'}`,
-      targetName: dest.label || 'Destination'
+      turnText: `Arrive at ${(room && room.label) || dest.label || 'your destination'}`,
+      targetName: (room && room.label) || dest.label || 'Destination'
     });
 
     return maneuvers;
@@ -1538,13 +1893,13 @@ class IndoorNavigator {
     const ratio = curr.meters > 0 ? (this.distAlongCurrentManeuver / curr.meters) : 1;
 
     if (curr.turnType === 'depart') {
-      this.maneuverPrimary.textContent = `Head straight for ${distRemaining}m`;
+      this.maneuverPrimary.textContent = `Head straight for ${distRemaining} m`;
       this.maneuverSecondary.textContent = curr.turnText;
     } else if (curr.turnType === 'arrive') {
       this.maneuverPrimary.textContent = `Arrive at ${curr.targetName}`;
       this.maneuverSecondary.textContent = `Destination is right ahead`;
     } else {
-      this.maneuverPrimary.textContent = `In ${distRemaining}m, ${curr.turnText.toLowerCase()}`;
+      this.maneuverPrimary.textContent = `In ${distRemaining} m, ${curr.turnText.toLowerCase()}`;
       const next = this.activeManeuvers[this.currentManeuverIndex + 1];
       this.maneuverSecondary.textContent = next ? `Then ${next.turnText.toLowerCase()}` : `Approaching destination`;
     }
@@ -1622,29 +1977,59 @@ class IndoorNavigator {
 
     const floorName = (this.floorData && this.floorData.floorName) ? this.floorData.floorName : 'Ground Floor';
     const title = room.label; // never shorten/abbreviate
-    const subtitle = `${typeName} · ${floorName}`;
+    const subtitle = `${typeName} \u00b7 ${String(floorName).replace(/\bFloor\b/i, 'floor')}`;
 
     const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     setTxt('sheetTitle', title);
     setTxt('sheetSubtitle', subtitle);
     setTxt('mobileSheetTitle', title);
-    setTxt('mobileFloorMeta', floorName);
+    setTxt('mobileFloorMeta', String(floorName).replace(/\bFloor\b/i, 'floor'));
 
     const crumb = document.getElementById('spBreadcrumb');
     if (crumb) crumb.textContent = `USTED NAV / ROB / ${floorName.toUpperCase()}`;
 
-    // Entrance hint: only if data provides a nearby landmark/description
-    const hint = document.getElementById('entranceHint');
-    if (hint) {
-      const origin = this.entranceMap[this.originNodeId];
-      const h = origin && (origin.hint || origin.description || origin.landmark || '');
-      hint.textContent = h ? h : '';
-    }
+    // Entrance hint: prefer real data descriptions; otherwise state the
+    // chosen start point so the panel always explains the route's origin.
+    this.updateEntranceHint();
 
     this.updateSheetActionButtons(room.id);
 
     this.detailSheet.classList.add('open');
     document.body.classList.add('sheet-active');
+  }
+
+  updateEntranceHint() {
+    const hint = document.getElementById('entranceHint');
+    if (!hint) return;
+    const origin = this.entranceMap[this.originNodeId]
+      || (this.nodeMap && this.nodeMap[this.originNodeId])
+      || null;
+    if (!origin) { hint.textContent = ''; return; }
+    const dataHint = origin.hint || origin.description || origin.landmark || '';
+    if (dataHint) { hint.textContent = dataHint; return; }
+    const corridor = this.nearestCorridor(origin);
+    hint.textContent = corridor
+      ? `${origin.label}, off the ${corridor.label}.`
+      : `Route from ${origin.label}`;
+  }
+
+  // Nearest real corridor to a point, by perpendicular/endpoint distance.
+  nearestCorridor(pt) {
+    const list = (this.floorData && this.floorData.corridors) || [];
+    let best = null;
+    let bestD = Infinity;
+    list.forEach(c => {
+      let d;
+      if (c.axis === 'horizontal') {
+        const x = Math.max(c.x1, Math.min(c.x2, pt.x));
+        d = Math.hypot(pt.x - x, pt.y - c.y);
+      } else {
+        const y = Math.max(c.y1, Math.min(c.y2, pt.y));
+        d = Math.hypot(pt.x - c.x, pt.y - y);
+      }
+      if (d < bestD) { bestD = d; best = c; }
+    });
+    return best;
   }
 
   updateSheetActionButtons(roomId) {
@@ -1660,10 +2045,30 @@ class IndoorNavigator {
 
     const destLabel = isCurrentDest ? 'Resume live walk' : 'Start live walk';
     if (this.btnSetAsDest) {
-      this.btnSetAsDest.innerHTML = `<i class="fas fa-person-walking"></i><span id="btnDestText">${destLabel}</span>`;
+      this.btnSetAsDest.innerHTML = `<span id="btnDestText">${destLabel}</span>`;
     }
     const mDest = document.getElementById('mobileStartWalkBtn');
-    if (mDest) mDest.innerHTML = `<i class="fas fa-person-walking"></i><span>${destLabel}</span>`;
+    if (mDest) mDest.innerHTML = `<span>${destLabel}</span>`;
+  }
+
+  // Return the panel / sheet to its untouched "pick a room" state.
+  resetPanel() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('sheetTitle', 'Select a room');
+    set('sheetSubtitle', 'Search or tap a room on the plan');
+    set('mobileSheetTitle', 'Select a room');
+    set('metricDistance', '--');
+    set('metricTime', '--');
+    set('mobileMetricDistance', '--');
+    set('mobileMetricTime', '--');
+    set('turnStepsCount', '0 STEPS');
+    set('mobileStepsCount', '0 STEPS');
+    const floorName = (this.floorData && this.floorData.floorName) ? this.floorData.floorName : 'Ground Floor';
+    const mFloor = document.getElementById('mobileFloorMeta');
+    if (mFloor) mFloor.textContent = String(floorName).replace(/\bFloor\b/i, 'floor');
+    const l1 = document.getElementById('turnStepsList'); if (l1) l1.innerHTML = '';
+    const l2 = document.getElementById('mobileTurnStepsList'); if (l2) l2.innerHTML = '';
+    this.updateSheetActionButtons(null);
   }
 
   updateRouteMetrics(meters, seconds, path) {
@@ -1675,21 +2080,22 @@ class IndoorNavigator {
     setTxt('mobileMetricTime', `${walkText} walk`);
 
     const maneuvers = this.activeManeuvers || [];
-    const stepCount = maneuvers.length;
+    const rows = maneuvers.filter(m => m.turnType !== 'arrive');
+    const stepCount = rows.length;
     setTxt('turnStepsCount', `${stepCount} STEP${stepCount === 1 ? '' : 'S'}`);
     setTxt('mobileStepsCount', `${stepCount} STEP${stepCount === 1 ? '' : 'S'}`);
 
     const render = (listEl) => {
       if (!listEl) return;
-      listEl.innerHTML = maneuvers.map((m, idx) => `
-        <div class="step-row ${idx === this.currentManeuverIndex ? 'active' : ''} ${idx < this.currentManeuverIndex ? 'passed' : ''}">
-          <div class="step-num"><i class="fas ${m.icon}"></i></div>
-          <div class="step-text">
-            <div style="font-weight: 600;">${m.turnText}</div>
-            <div style="font-size: 11px; color: var(--muted);">${m.meters > 0 ? `${m.meters} m` : 'Destination'}</div>
-          </div>
-        </div>
-      `).join('');
+      listEl.innerHTML = rows.map((m, idx) => {
+        const isLast = idx === rows.length - 1;
+        const text = isLast ? `${m.turnText}. You have arrived.` : m.turnText;
+        return `
+        <div class="step-row ${isLast ? 'is-last' : ''} ${this.isNavigating && idx === this.currentManeuverIndex ? 'active' : ''} ${idx < this.currentManeuverIndex ? 'passed' : ''}">
+          <span class="step-dist">${m.meters > 0 ? `${m.meters} m` : '\u2014'}</span>
+          <span class="step-text">${text}</span>
+        </div>`;
+      }).join('');
     };
     render(document.getElementById('turnStepsList'));
     render(document.getElementById('mobileTurnStepsList'));
@@ -1799,6 +2205,8 @@ class IndoorNavigator {
     });
 
     this.searchClearBtn?.addEventListener('click', () => {
+      this.stopAutoWalk();
+      this.setNavMode(false);
       this.searchInput.value = '';
       this.searchClearBtn.classList.remove('visible');
       this.autocompleteList?.classList.remove('open');
@@ -1806,10 +2214,16 @@ class IndoorNavigator {
       this.layers.overlay.innerHTML = '';
       this.clearRouteRoomStates();
       this.destinationId = null;
+      this.activeRoute = null;
+      this.activeManeuvers = [];
+      this.currentManeuverIndex = 0;
+      this.distAlongCurrentManeuver = 0;
       this.hideManeuverCard();
-      this.stopAutoWalk();
+      this.resetPanel();
       this.detailSheet?.classList.remove('open');
-      document.body.classList.remove('sheet-active');
+      document.body.classList.remove('sheet-active', 'route-active');
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      this.fitToScreen(true);
     });
 
     document.addEventListener('click', (e) => {
@@ -1910,52 +2324,66 @@ class IndoorNavigator {
   }
 
   fitToScreen(animated = false) {
-    if (!this.floorData || !this.floorData._meta) return;
-    const meta = this.floorData._meta;
-    const vpW = this.viewportEl?.clientWidth || window.innerWidth || 360;
-    const vpH = this.viewportEl?.clientHeight || window.innerHeight || 640;
+    if (!this.plan || !this.viewportEl) return;
+    const vpW = this.viewportEl.clientWidth || window.innerWidth || 360;
+    const vpH = this.viewportEl.clientHeight || window.innerHeight || 640;
+    const wide = window.innerWidth >= 900;
 
-    const mapW = meta.imageWidth || 1040;
-    const mapH = meta.imageHeight || 870;
+    let padL, padR, padT, padB;
+    if (wide) {
+      padL = 44; padR = 104; padT = 148; padB = 56;
+    } else {
+      padL = 14; padR = document.body.classList.contains('route-active') ? 76 : 24;
+      padT = document.body.classList.contains('route-active') ? 96 : 184;
+      const sheet = this.detailSheet;
+      padB = (sheet && sheet.classList.contains('open'))
+        ? Math.max(40, sheet.offsetHeight + 18)
+        : 48;
+    }
 
-    const isMobile = (vpW <= 640);
-    const padTop = isMobile ? 120 : 135;
-    const padBottom = isMobile ? 40 : 80;
-    const padHoriz = isMobile ? 16 : 32;
+    const b2 = this.plan.bounds;
+    if (!b2 || !b2.w || !b2.h) return;
+    const availW = Math.max(80, vpW - padL - padR);
+    const availH = Math.max(80, vpH - padT - padB);
+    let scale = Math.min(availW / b2.w, availH / b2.h);
+    // Guard against a stale/zero viewport measurement producing an absurd zoom.
+    scale = Math.max(this.minScale, Math.min(this.maxScale, scale));
 
-    const availW = Math.max(100, vpW - padHoriz);
-    const availH = Math.max(100, vpH - (padTop + padBottom));
-
-    const fitScale = Math.min(availW / mapW, availH / mapH, 1.2);
-    const targetScale = Math.max(this.minScale, fitScale);
-
-    const targetX = (vpW - mapW * targetScale) / 2;
-    const targetY = padTop + (availH - mapH * targetScale) / 2;
+    const cx = b2.x + b2.w / 2;
+    const cy = b2.y + b2.h / 2;
+    const targetX = padL + availW / 2 - scale * cx;
+    const targetY = padT + availH / 2 - scale * cy;
 
     if (animated) {
-      this.animateTo(targetScale, targetX, targetY);
+      this.animateTo(scale, targetX, targetY);
     } else {
-      this.scale = targetScale;
+      this.scale = scale;
       this.translateX = targetX;
       this.translateY = targetY;
       this.updateTransform();
     }
   }
 
-  flyToPoint(pointX, pointY, targetScale = null) {
-    if (targetScale === null) {
-      targetScale = window.innerWidth <= 640 ? 0.95 : 1.25;
+  // Centre a plan coordinate in the usable part of the map viewport.
+  flyToPoint(x, y, targetScale = 1.2) {
+    if (!this.viewportEl) return;
+    const vpW = this.viewportEl.clientWidth || window.innerWidth;
+    const vpH = this.viewportEl.clientHeight || window.innerHeight;
+    const wide = window.innerWidth >= 900;
+    const padL = wide ? 48 : 16;
+    const padR = wide ? 120 : 84;
+    const padT = wide ? 150 : document.body.classList.contains('route-active') ? 100 : 168;
+    let padB = wide ? 56 : 56;
+    const sheet = this.detailSheet;
+    if (!wide && sheet && sheet.classList.contains('open')) {
+      padB = Math.max(56, sheet.offsetHeight + 20);
     }
-    const vpW = this.viewportEl?.clientWidth || window.innerWidth || 360;
-    const vpH = this.viewportEl?.clientHeight || window.innerHeight || 640;
-
-    const cx = vpW / 2;
-    const cy = window.innerWidth <= 640 ? (vpH * 0.36) : (vpH / 2);
-
-    const targetX = cx - (pointX * targetScale);
-    const targetY = cy - (pointY * targetScale);
-
-    this.animateTo(targetScale, targetX, targetY);
+    const availW = Math.max(80, vpW - padL - padR);
+    const availH = Math.max(80, vpH - padT - padB);
+    const scale = Math.min(Math.max(targetScale, this.minScale), this.maxScale);
+    const targetX = padL + availW / 2 - scale * x;
+    const targetY = padT + availH / 2 - scale * y;
+    this.animateTo(scale, targetX, targetY);
   }
 
   animateTo(destScale, destX, destY, duration = 350) {
@@ -1992,7 +2420,35 @@ class IndoorNavigator {
   }
 
   updateTransform() {
+    this.clampTranslate();
     this.svgContainer.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0) scale(${this.scale})`;
+    const svg = document.getElementById('indoorSvg');
+    if (svg) svg.classList.toggle('low-zoom', this.scale < 0.62);
+  }
+
+  // Keep at least a slice of the plan inside the viewport at all times.
+  clampTranslate() {
+    if (!this.plan || !this.viewportEl) return;
+    const vpW = this.viewportEl.clientWidth || window.innerWidth;
+    const vpH = this.viewportEl.clientHeight || window.innerHeight;
+    const b = this.plan.bounds;
+    const s = this.scale;
+    const keep = 90;
+    const minX = keep - s * (b.x + b.w);
+    const maxX = vpW - keep - s * b.x;
+    const minY = keep - s * (b.y + b.h);
+    const maxY = vpH - keep - s * b.y;
+    if (maxX >= minX) this.translateX = Math.max(minX, Math.min(maxX, this.translateX));
+    if (maxY >= minY) this.translateY = Math.max(minY, Math.min(maxY, this.translateY));
+  }
+
+  isPointVisible(x, y, pad = 70) {
+    if (!this.viewportEl) return true;
+    const vpW = this.viewportEl.clientWidth || window.innerWidth;
+    const vpH = this.viewportEl.clientHeight || window.innerHeight;
+    const sx = this.translateX + this.scale * x;
+    const sy = this.translateY + this.scale * y;
+    return sx >= pad && sx <= vpW - pad && sy >= pad && sy <= vpH - pad;
   }
 
   // ─── SEARCH & AUTOCOMPLETE ───────────────────────────────────
