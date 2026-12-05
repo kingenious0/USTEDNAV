@@ -186,9 +186,9 @@ html, body {
 /* ─── DESKTOP MAP SEARCH OVERLAY ─── */
 .map-search-overlay {
   position: absolute;
-  top: 28px;
+  top: 24px;
   left: 28px;
-  right: 100px;
+  right: 28px;
   z-index: 1400;
   max-width: 560px;
   pointer-events: none;
@@ -215,7 +215,7 @@ html, body {
 .map-search-clear.visible { display: inline-flex; }
 .map-search-clear:hover, .map-search-voice:hover { background: rgba(27,37,64,.05); color: var(--ink); }
 .map-tabs { display: flex; gap: 22px; margin-top: 12px; padding-left: 4px; }
-.map-tab { min-height: 44px; display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0 2px; font: 500 14px var(--font-sans); color: var(--muted-strong); border-bottom: 2px solid transparent; cursor: pointer; }
+.map-tab { display: inline-flex; align-items: center; border: 0; background: transparent; padding: 6px 2px; font: 500 14px var(--font-sans); color: var(--muted-strong); border-bottom: 2px solid transparent; cursor: pointer; }
 .map-tab.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--gold); }
 .map-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
 
@@ -242,11 +242,11 @@ body.mode-navigating #mobileFloorPill { opacity: 0; pointer-events: none; }
      once a route is active the chips disappear and the pill returns to the
      reference position under the search bar. */
   .floor-pill { display: inline-flex; top: 132px; }
-  body.route-active .floor-pill { top: 76px; }
+  body.route-active .floor-pill { top: 80px; }
 }
 
 /* ─── MAP CONTROLS (bottom-right) ─── */
-.map-controls { position: absolute; right: 20px; bottom: 24px; z-index: 1300; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+.map-controls { position: absolute; right: 28px; bottom: 28px; z-index: 1300; display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
 .ctrl-group { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .ctrl-btn { width: 44px; height: 44px; border: 0; background: #fff; color: var(--ink); font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .ctrl-group .ctrl-btn + .ctrl-btn { border-top: 1px solid var(--line-soft); }
@@ -256,10 +256,10 @@ body.mode-navigating #mobileFloorPill { opacity: 0; pointer-events: none; }
 .compass-fab { position: relative; }
 .compass-readout { display: none; position: absolute; right: 52px; top: 50%; transform: translateY(-50%); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: 500 11px var(--font-mono); color: var(--ink); white-space: nowrap; }
 .compass-fab.is-rotated .compass-readout { display: block; }
-@media (max-width: 899px) { .map-controls { right: 12px; bottom: calc(320px + env(safe-area-inset-bottom)); } body:not(.sheet-active) .map-controls { bottom: calc(24px + env(safe-area-inset-bottom)); } }
+@media (max-width: 899px) { .map-controls { display: none; } .map-controls { right: 12px; bottom: calc(320px + env(safe-area-inset-bottom)); } body:not(.sheet-active) .map-controls { bottom: calc(24px + env(safe-area-inset-bottom)); } }
 
 /* ─── LEGEND ─── */
-.plan-legend { position: absolute; left: 20px; bottom: 20px; z-index: 1200; display: flex; gap: 14px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.plan-legend { position: absolute; left: 28px; bottom: 28px; z-index: 1200; display: flex; gap: 16px; font-size: 12px; color: var(--muted); pointer-events: none; }
 .plan-legend .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .plan-legend .swatch { width: 10px; height: 10px; border: 1px solid #CFC8B7; display: inline-block; }
 .plan-legend .s-lecture { background: #E3EAF6; } .plan-legend .s-office { background: #E4EEE0; } .plan-legend .s-washroom { background: #DCE3EE; } .plan-legend .s-stairs { background: #EAE4F2; }
@@ -613,15 +613,18 @@ body.dark-theme .chip.active {
 .sheet-handle { height: 28px; display: flex; align-items: center; justify-content: center; cursor: grab; flex-shrink: 0; touch-action: none; }
 .sheet-handle span { width: 40px; height: 4px; border-radius: 2px; background: #CFC8B7; }
 .sheet-inner { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-.sheet-compact { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.sheet-compact { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sheet.expanded .sheet-compact { flex: 0 0 auto; }
 .sheet.expanded .sheet-compact .sheet-compact-actions { display: none; }
-.sheet-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.sheet-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .sheet-title { font: 700 20px/1.2 var(--font-sans); color: var(--ink); letter-spacing: -.01em; }
 .sheet-meta { font-size: 14px; color: var(--muted); }
 .sheet-meta span { font-family: var(--font-mono); font-size: 13px; color: var(--ink); font-weight: 500; }
 .sheet-meta #mobileFloorMeta { font-family: var(--font-sans); font-size: 14px; color: var(--muted); font-weight: 400; }
-.sheet-steps-btn { height: 44px; margin: -8px -4px -8px 0; padding: 0 4px 0 12px; border: 0; background: transparent; color: #2F54B8; font: 600 14px var(--font-sans); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
-.sheet-entry-label { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+.sheet-steps-btn { height: 44px; margin: 0 -4px 0 0; padding: 0 4px 0 12px; border: 0; background: transparent; color: #2F54B8; font: 600 14px var(--font-sans); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
+.sheet-entry-label { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; margin-top: 6px; }
+.sheet-compact .entrance-picker { margin: 8px 0 0; }
+.sheet-compact-actions { margin-top: auto; }
 .mobile-sheet-picker .entrance-pick { height: 48px; border-radius: 10px; }
 .m-primary-btn { width: 100%; height: 56px; border: 0; border-radius: 14px; background: var(--gold); color: var(--ink); font: 700 17px var(--font-sans); display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
 .m-primary-btn:disabled { opacity: .45; }
@@ -1837,7 +1840,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 /* Walls — thin slate segments with soft ends, never a closed box */
 .plan-wall {
   stroke: #5C667F;
-  stroke-width: 8.5;
+  stroke-width: 12;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -2015,14 +2018,14 @@ body.plan-rotated .compass-readout { display: inline; }
 /* Legend anchors to the map, bottom-left, single row */
 .plan-legend {
   position: absolute;
-  left: 30px;
-  bottom: 24px;
+  left: 28px;
+  bottom: 28px;
   z-index: 1200;
   display: flex;
   flex-direction: row;
   align-items: center;
   white-space: nowrap;
-  gap: 22px;
+  gap: 16px;
   padding: 0;
   background: none;
   border: 0;
@@ -2057,8 +2060,8 @@ body.mode-navigating .user-heading-cone { opacity: .55; }
 
 /* Ground floor pill */
 .floor-switcher .floor-btn {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 600;

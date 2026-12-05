@@ -958,7 +958,8 @@ class IndoorNavigator {
       const longSide = (geo.row === 'west' || geo.row === 'east') &&
         String(room.label).length > 26;
       const rotated = geo.rotated || longSide;
-      const layout = this.layoutRoomLabel(room.label, rect.w, rect.h, rotated);
+      const layout = this.layoutRoomLabel(room.label, rect.w, rect.h, rotated,
+        room.id === this.destinationId);
       const labelG = el('g', {
         class: 'room-label-group',
         transform: rotated
@@ -1005,9 +1006,9 @@ class IndoorNavigator {
 
   // Wrap a full room name into a box without truncation; shrink the font
   // until every word fits. `rotated` swaps the available run/stack axes.
-  layoutRoomLabel(text, boxW, boxH, rotated) {
+  layoutRoomLabel(text, boxW, boxH, rotated, isDest = false) {
     const runW = (rotated ? boxH : boxW) - 7;    // length available for a line
-    const stackH = (rotated ? boxW : boxH) - 6;  // total height for all lines
+    const stackH = (rotated ? boxW : boxH) - (isDest ? 0 : 6);  // total height for all lines
     const words = String(text).split(/\s+/).filter(Boolean);
     const wrap = (perLine) => {
       const lines = [];
@@ -1028,7 +1029,7 @@ class IndoorNavigator {
     };
 
     const longest = Math.max(...words.map(w => w.length), 1);
-    for (let fs = 12.0; fs >= 6.2; fs -= 0.3) {
+    for (let fs = 13.0; fs >= 7.5; fs -= 0.3) {
       const charW = fs * 0.505;
       const perLine = Math.max(4, Math.floor(runW / charW));
       if (longest > perLine) continue; // keep words whole; shrink instead
@@ -1037,7 +1038,7 @@ class IndoorNavigator {
       if (lines.length * lh <= stackH) return { lines, fs, lh };
     }
     // Very narrow box: allow the longest word to break.
-    const fs = 6.2, perLine = Math.max(4, Math.floor(runW / (fs * 0.505)));
+    const fs = 7.5, perLine = Math.max(4, Math.floor(runW / (fs * 0.505)));
     return { lines: wrap(perLine), fs, lh: fs * 1.14 };
   }
 
@@ -1400,6 +1401,11 @@ class IndoorNavigator {
       this.searchInput.value = room.label;
       this.searchClearBtn?.classList.add('visible');
     }
+    const mInput = document.getElementById('mobileSearchInput');
+    if (mInput) {
+      mInput.value = room.label;
+      document.getElementById('mobileSearchClear')?.classList.add('visible');
+    }
 
     // Place user at origin if not currently placed
     const startCoords = this.getNodeCoords(this.originNodeId);
@@ -1536,13 +1542,46 @@ class IndoorNavigator {
     this.layers.rooms.querySelectorAll('.room-node').forEach(g => {
       const id = g.getAttribute('data-id');
       g.classList.toggle('on-route', onRoute.has(id));
-      g.classList.toggle('is-dest', id === destId);
+      const nowDest = id === destId;
+      const wasDest = g.classList.contains('is-dest');
+      g.classList.toggle('is-dest', nowDest);
+      // The destination label gets the full box (laid out before the route
+      // existed), so re-run the wrap when the highlight moves.
+      if (nowDest !== wasDest) this.relayoutRoomLabel(g, nowDest);
+    });
+  }
+
+  relayoutRoomLabel(g, isDest) {
+    const id = g.getAttribute('data-id');
+    const geo = this.roomRects && this.roomRects[id];
+    const room = this.roomMap && this.roomMap[id];
+    const labelG = g.querySelector('.room-label-group');
+    if (!room || !geo || !labelG) return;
+    const longSide = (geo.row === 'west' || geo.row === 'east') &&
+      String(room.label).length > 26;
+    const rotated = geo.rotated || longSide;
+    const layout = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, rotated, isDest);
+    labelG.setAttribute('transform', rotated
+      ? `translate(${geo.cx}, ${geo.cy}) rotate(-90)`
+      : `translate(${geo.cx}, ${geo.cy})`);
+    [...labelG.querySelectorAll('text')].forEach(t => t.remove());
+    const ns = 'http://www.w3.org/2000/svg';
+    layout.lines.forEach((line, i) => {
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('class', 'room-label');
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('x', 0);
+      t.setAttribute('y', (i - (layout.lines.length - 1) / 2) * layout.lh + layout.fs * 0.36);
+      t.setAttribute('font-size', layout.fs);
+      t.textContent = line;
+      labelG.appendChild(t);
     });
   }
 
   clearRouteRoomStates() {
     this.layers.rooms.classList.remove('has-route');
     this.layers.rooms.querySelectorAll('.room-node').forEach(g => {
+      if (g.classList.contains('is-dest')) this.relayoutRoomLabel(g, false);
       g.classList.remove('on-route', 'is-dest');
     });
   }
@@ -1571,7 +1610,7 @@ class IndoorNavigator {
       minY = Math.min(minY, destRect.y); maxY = Math.max(maxY, destRect.y + destRect.h);
     }
     const wide0 = window.innerWidth >= 900;
-    const M = wide0 ? 70 : 46;
+    const M = wide0 ? 70 : 24;
     minX -= M; maxX += M; minY -= M; maxY += M;
     const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
     let centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
@@ -1602,13 +1641,13 @@ class IndoorNavigator {
       padB = 48;
     } else {
       padL = 14; padR = 72;  // control stack right
-      padT = document.body.classList.contains('route-active') ? 92 : 150;
+      padT = document.body.classList.contains('route-active') ? 72 : 150;
       // Route preview: zoom closer than the whole-floor fit so room names stay
       // readable on a phone, as in the reference.
       const sheet = this.detailSheet;
       if (sheet && sheet.classList.contains('open')) {
         // Use layout height (final position), not the mid-transition rect
-        padB = Math.max(32, sheet.offsetHeight + 16);
+        padB = Math.max(32, sheet.offsetHeight + 8);
       } else {
         padB = 40;
       }
@@ -1621,7 +1660,7 @@ class IndoorNavigator {
       const pb = this.plan.bounds;
       const wholeFit = Math.min(availW / pb.w, availH / pb.h);
       // Desktop keeps the printed sheet in view; phones zoom to the route.
-      scale = Math.min(scale, wholeFit * (wide ? 1.06 : 2.5));
+      scale = Math.min(scale, wholeFit * (wide ? 1.06 : 3.0));
     }
     scale = Math.max(this.minScale, scale);
 
