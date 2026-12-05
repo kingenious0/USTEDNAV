@@ -1822,8 +1822,8 @@ body.route-active .mobile-chips { display: none !important; }
 .step-text div:last-child { font-family: var(--font-mono); font-size:11px; color:var(--muted); margin-top:2px; }
 
 /* Route lines (printed-plan weight) */
-.active-nav-glow { stroke:#1B2540; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; fill:none; opacity:1; }
-.active-nav-line { stroke:#F5B324; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+.active-nav-glow { stroke:#1B2540; stroke-width:15; stroke-linecap:round; stroke-linejoin:round; fill:none; opacity:1; }
+.active-nav-line { stroke:#F5B324; stroke-width:8; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: routeDash 1s linear infinite; }
 @keyframes routeDash { to { stroke-dashoffset: -42; } }
 @media (prefers-reduced-motion: reduce) { body.mode-navigating .active-nav-line { animation: none; } }
@@ -1855,7 +1855,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 /* Walls — thin slate segments with soft ends, never a closed box */
 .plan-wall {
   stroke: #5C667F;
-  stroke-width: 7;
+  stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -1863,29 +1863,30 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 /* Corridor captions — quiet slate, legible at overview zoom */
 .corridor-label {
   font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  fill: #7A8196;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  fill: #4B556E;
 }
 
 /* Junction stamps */
 .junction-box { fill: #FBE4E4; stroke: #EBC6C6; stroke-width: 1; }
 .junction-label {
   font-family: var(--font-sans);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: 0.02em;
   fill: #8A5C5C;
 }
+.junction-small .junction-label { font-size: 12px; }
 
 /* Stairs / lift */
 .transit-box { fill: #EAE4F2; stroke: #D8CEE6; stroke-width: 1; }
 .transit-node.t-lift .transit-box { fill: #DDF3F4; stroke: #B9DFE2; }
 .transit-label {
   font-family: var(--font-sans);
-  font-size: 8px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
   fill: #4A4152;
 }
 
@@ -1947,7 +1948,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 /* Route: navy casing + gold centre, printed-plan weight */
 .active-nav-glow {
   stroke: var(--ink);
-  stroke-width: 10;
+  stroke-width: 15;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1955,7 +1956,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 }
 .active-nav-line {
   stroke: var(--gold);
-  stroke-width: 6;
+  stroke-width: 8;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2091,7 +2092,7 @@ body.mode-navigating .user-heading-cone { opacity: .55; }
 .sp-eyebrow:empty { display: none; }
 
 /* Junction caption sized for the smaller stamp */
-.junction-label { font-size: 11.5px; }
+.junction-label { font-size: 16px; }
 
 
 /* Zoom-based label detail: at overview zoom keep only destination + entrances
@@ -2122,11 +2123,12 @@ input:focus-visible,
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
+/* Search fields get a quiet ink border on focus — never the gold ring */
 .map-search-overlay:focus-within,
-.m-search-bar:focus-within {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
+.mobile-search-bar:focus-within { outline: none; }
+.map-search-input:focus-visible,
+.m-search-input:focus-visible { outline: none; }
+.mobile-search-bar:focus-within { border-color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

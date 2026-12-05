@@ -555,11 +555,11 @@ class IndoorNavigator {
 
     // Corridor-facing edge → body direction (+1 / -1 on the perpendicular axis).
     const rows = [
-      { key: 'north', list: north, horiz: true,  wall: northWall, dir: -1, depth: 46, edge: 'bottom' },
-      { key: 'south', list: south, horiz: true,  wall: southWall, dir: +1, depth: 46, edge: 'top' },
-      { key: 'west',  list: west,  horiz: false, wall: westWall,  dir: +1, depth: 52, edge: 'left' },
-      { key: 'east',  list: east,  horiz: false, wall: eastWall,  dir: -1, depth: 52, edge: 'right' },
-      { key: 'mid',   list: mid,   horiz: false, wall: midWall,   dir: +1, depth: 42, edge: 'left' }
+      { key: 'north', list: north, horiz: true,  wall: northWall, dir: -1, depth: 68, edge: 'bottom' },
+      { key: 'south', list: south, horiz: true,  wall: southWall, dir: +1, depth: 68, edge: 'top' },
+      { key: 'west',  list: west,  horiz: false, wall: westWall,  dir: +1, depth: 64, edge: 'left' },
+      { key: 'east',  list: east,  horiz: false, wall: eastWall,  dir: -1, depth: 64, edge: 'right' },
+      { key: 'mid',   list: mid,   horiz: false, wall: midWall,   dir: +1, depth: 56, edge: 'left' }
     ];
 
     const rects = {};
@@ -635,8 +635,8 @@ class IndoorNavigator {
         const prev = i > 0 ? room.y - sorted[i - 1].y : Infinity;
         const next = i < sorted.length - 1 ? sorted[i + 1].y - room.y : Infinity;
         const gap = Math.min(prev, next);
-        const h = isFinite(gap) ? clamp(gap - 8, 42, 50) : 46;
-        const w = 38;
+        const h = isFinite(gap) ? clamp(gap - 6, 40, 54) : 48;
+        const w = 46;
         const x = dir > 0 ? room.x : room.x - w;
         const rect = { x: clamp(x, 4, W - 4 - w), y: room.y - h / 2, w, h };
         rects[room.id] = {
@@ -665,16 +665,16 @@ class IndoorNavigator {
     // Transit boxes are drawn just outside the room rows; include them so the
     // fitted plan never clips the stairs/lift against the viewport edge.
     const transitBoxes = {
-      stair_west: { x: westWall - 84, y: northWall + 120, w: 82, h: 46 },
-      stair_east: { x: eastWall + 86, y: northWall + 120, w: 82, h: 46 },
-      elevator: { x: midWall + 96, y: (northWall + southWall) / 2, w: 74, h: 40 }
+      stair_west: { x: westWall - 84, y: northWall + 120, w: 90, h: 52 },
+      stair_east: { x: eastWall + 86, y: northWall + 120, w: 90, h: 52 },
+      elevator: { x: midWall + 104, y: (northWall + southWall) / 2, w: 82, h: 46 }
     };
     (this.floorData.nodes || []).filter(n => n.type === 'transit').forEach(n => {
       const t = transitBoxes[n.id];
       if (!t) return;
       grow(t.x - t.w / 2 - 6, t.y - t.h / 2 - 6, t.x + t.w / 2 + 6, t.y + t.h / 2 + 6);
     });
-    const M = 16;
+    const M = 10;
     const bounds = {
       x: Math.max(0, minX - M),
       y: Math.max(0, minY - M)
@@ -773,7 +773,8 @@ class IndoorNavigator {
         else el('line', { x1: fixed, y1: a2, x2: fixed, y2: b2, class: 'plan-wall' });
       });
     };
-    if (rowExt.north) brokenWall(true, rowExt.north.y1 - 9, rowExt.north.x1 - 30, rowExt.north.x2 + 30);
+    // No continuous outer wall over the north row (the reference leaves it open);
+    // only the south row gets the broken outer wall below the rooms.
     if (rowExt.south) brokenWall(true, rowExt.south.y2 + 9, rowExt.south.x1 - 30, rowExt.south.x2 + 30);
     // Washroom bays: short walls along the outer face of each cluster
     // (the west/east groups sit at the top and bottom of the plan).
@@ -813,13 +814,22 @@ class IndoorNavigator {
     const hWall = (y, x1, x2) => el('line', { x1, y1: y, x2, y2: y, class: 'plan-wall' });
     const westSpine = rowExt.west ? rowExt.west.x2 + 12 : null;
     const hallSpine = W0.mid - 77;              // free-standing partition, left of the middle corridor
-    const midSpineR = rowExt.mid ? rowExt.mid.x2 + 12 : W0.mid + 56;
-    const eastHall = midSpineR + 107;           // short partition between the lift and the stair
-    if (westSpine) vWall(westSpine, spineTop, spineBot);
-    vWall(hallSpine, spineTop + 10, spineBot);
-    vWall(midSpineR, spineTop + 10, spineBot);
-    vWall(eastHall, (spineTop + spineBot) / 2 + 48, spineBot);
+    const eastHall = W0.mid + 175;              // short partition between the lift and the stair
+    if (westSpine) vWall(westSpine, spineTop, rowExt.west ? rowExt.west.y2 : spineBot);
+    vWall(hallSpine, spineTop + 10, W0.north + 180);
+    vWall(eastHall, (spineTop + spineBot) / 2 + 24, spineBot);
     if (westSpine) hWall(spineTop, westSpine, hallSpine);
+    // Entrance porch stubs: short arms off the west/east corridor walls.
+    (this.floorData.entrances || []).forEach(ent => {
+      if (ent.id === 'entrance_esa') {
+        hWall(ent.y - 38, W0.west - 66, W0.west - 4);
+        hWall(ent.y + 38, W0.west - 66, W0.west - 4);
+      }
+      if (ent.id === 'entrance_library') {
+        hWall(ent.y - 38, W0.east + 4, W0.east + 66);
+        hWall(ent.y + 38, W0.east + 4, W0.east + 66);
+      }
+    });
     // Short wall stub rising between Room 2 Entrance 2 and the destination
     // room, matching the fragment above the north corridor.
     vWall((rowExt.north ? (rowExt.north.x1 + 160) : 378), W0.north - 84, W0.north - 6);
@@ -840,39 +850,54 @@ class IndoorNavigator {
         x, y
       });
       if (vertical) t.setAttribute('transform', `rotate(-90 ${x} ${y})`);
-      t.textContent = String(text || '').toUpperCase();
+      t.textContent = String(text || '');
       return t;
     };
     const northMid = corridorSpans.north[0]
       ? (corridorSpans.north[0] + corridorSpans.north[1]) / 2
       : (wall.west + wall.east) / 2;
-    caption('North Corridor', northMid, wall.north + 34, false);
-    caption('South Corridor', northMid, wall.south - 24, false);
+    caption('North Corridor', northMid, wall.north + 37, false);
+    caption('South Corridor', northMid, wall.south - 27, false);
     // Vertical captions sit above the mid-height junction stamps so the two
     // never print on top of each other.
-    const vCapY = (wall.north + wall.south) / 2 - 90;
-    caption('West Corridor', wall.west - 15, vCapY, true);
-    caption('East Corridor', wall.east + 14, vCapY, true);
-    caption('Middle Corridor', wall.mid - 15, vCapY, true);
+    const vCapY = (wall.north + wall.south) / 2 - 110;
+    caption('West Corridor', wall.west - 18, vCapY, true);
+    caption('East Corridor', wall.east + 28, vCapY, true);
+    caption('Middle Corridor', wall.mid - 52, vCapY, true);
 
     // 3. Junction boxes at the corridor crossings.
     const jct = [];
-    const jxWest = wall.west - 34;
-    const jxEast = wall.east + 38;
-    const jxMid = wall.mid - 37;
-    [['north', wall.north + 24], ['south', wall.south - 24]].forEach(([key, y]) => {
+    const jxWest = wall.west - 28;
+    const jxEast = wall.east + 34;
+    const jxMid = wall.mid - 30;
+    [['north', wall.north + 32], ['south', wall.south - 32]].forEach(([key, y]) => {
       jct.push({ x: jxWest, y }, { x: jxEast, y }, { x: jxMid, y });
     });
-    jct.push({ x: jxWest, y: (wall.north + wall.south) / 2 });
-    jct.push({ x: jxEast, y: (wall.north + wall.south) / 2 });
-    jct.push({ x: jxMid, y: (wall.north + wall.south) / 2 });
-    jct.forEach(({ x, y }) => {
-      const g = el('g', { class: 'junction-node', transform: `translate(${x}, ${y})` });
-      el('rect', { x: -17, y: -29, width: 34, height: 58, rx: 2, class: 'junction-box' }, g);
+    // Mid-height side junctions sit in the narrow side corridors, in the office
+    // gap just above each side entrance, so they use a smaller stamp.
+    const gapAbove = (rowKey, y) => {
+      const rs = Object.values(P.rects).filter(r => r.row === rowKey)
+        .sort((a, b) => a.rect.y - b.rect.y);
+      let best = null;
+      for (let i = 0; i < rs.length - 1; i++) {
+        const gy = (rs[i].rect.y + rs[i].rect.h + rs[i + 1].rect.y) / 2;
+        if (gy < y - 20) best = gy;
+      }
+      return best;
+    };
+    const entById = id => (this.floorData.entrances || []).find(e => e.id === id);
+    const esa = entById('entrance_esa'), lib = entById('entrance_library');
+    const esaGapY = esa ? gapAbove('west', esa.y) : null;
+    const libGapY = lib ? gapAbove('east', lib.y) : null;
+    if (esaGapY !== null) jct.push({ x: wall.west - 31, y: esaGapY, small: true });
+    if (libGapY !== null) jct.push({ x: wall.east + 42, y: libGapY, small: true });
+    jct.forEach(({ x, y, small }) => {
+      const g = el('g', { class: `junction-node${small ? ' junction-small' : ''}`, transform: `translate(${x}, ${y})` });
+      if (small) el('rect', { x: -32, y: -16, width: 64, height: 32, rx: 3, class: 'junction-box' }, g);
+      else el('rect', { x: -48, y: -22, width: 96, height: 44, rx: 3, class: 'junction-box' }, g);
       const t = el('text', {
         class: 'junction-label', 'text-anchor': 'middle',
-        x: 0, y: 4, transform: 'rotate(-90)', textLength: 52,
-        lengthAdjust: 'spacingAndGlyphs'
+        x: 0, y: small ? 4.5 : 6
       }, g);
       t.textContent = 'Junction';
     });
@@ -881,12 +906,12 @@ class IndoorNavigator {
     const transitPos = {
       stair_west: { x: wall.west - 84, y: wall.north + 120 },
       stair_east: { x: wall.east + 86, y: wall.north + 120 },
-      elevator: { x: wall.mid + 96, y: (wall.north + wall.south) / 2 }
+      elevator: { x: wall.mid + 104, y: (wall.north + wall.south) / 2 }
     };
     (this.floorData.nodes || []).filter(n => n.type === 'transit').forEach(n => {
       const pos = transitPos[n.id] || { x: n.x, y: n.y };
-      const w = n.id === 'elevator' ? 74 : 82;
-      const h = n.id === 'elevator' ? 40 : 46;
+      const w = n.id === 'elevator' ? 82 : 90;
+      const h = n.id === 'elevator' ? 46 : 52;
       const g = el('g', { class: `transit-node t-${n.id === 'elevator' ? 'lift' : 'stairs'}`, transform: `translate(${pos.x}, ${pos.y})` });
       el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 2, class: 'transit-box' }, g);
       const clean = String(n.label || '').replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -895,7 +920,7 @@ class IndoorNavigator {
       let cur = '';
       words.forEach(w2 => {
         const next = cur ? `${cur} ${w2}` : w2;
-        if (next.length <= 13) cur = next;
+        if (next.length <= 11) cur = next;
         else { if (cur) lines.push(cur); cur = w2; }
       });
       if (cur) lines.push(cur);
@@ -1001,8 +1026,8 @@ class IndoorNavigator {
       }[geo.row] || [0, 0];
       const dx = d.x + nudge[0];
       const dy = d.y + nudge[1];
-      const pw = d.orient === 'h' ? 24 : 16;
-      const ph = d.orient === 'h' ? 16 : 24;
+      const pw = d.orient === 'h' ? 38 : 15;
+      const ph = d.orient === 'h' ? 15 : 38;
       el('rect', {
         x: dx - pw / 2, y: dy - ph / 2, width: pw, height: ph,
         rx: 5, class: 'door-pill'
@@ -1085,7 +1110,7 @@ class IndoorNavigator {
     // Washrooms are narrow bays: rotate, hold a legible size, and condense the
     // longest line rather than breaking the word.
     if (room.type === 'washroom') {
-      const layout = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, true, isDest, { forceFs: 9.0 });
+      const layout = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, true, isDest, { forceFs: 10.5 });
       return { layout, rotated: true };
     }
     const narrow = geo.rotated ||
@@ -1699,9 +1724,9 @@ class IndoorNavigator {
     let padL, padR, padT, padB;
     if (wide) {
       padL = 12;   // panel is flex sibling; viewport already excludes it
-      padR = 64;   // bottom-right control stack
+      padR = 52;   // bottom-right control stack
       padT = 16;   // plan already starts below the search + tabs chrome
-      padB = 40;
+      padB = 28;
     } else {
       padL = 14; padR = 64;  // control stack right
       padT = 12;             // plan already starts below the search bar
@@ -1723,7 +1748,7 @@ class IndoorNavigator {
       const pb = this.plan.bounds;
       const wholeFit = Math.min(availW / pb.w, availH / pb.h);
       // Desktop keeps the printed sheet in view; phones zoom to the route.
-      scale = Math.min(scale, wholeFit * (wide ? 1.06 : 3.0));
+      scale = Math.min(scale, wholeFit * (wide ? 1.14 : 3.0));
     }
     scale = Math.max(this.minScale, scale);
 
@@ -2433,7 +2458,7 @@ class IndoorNavigator {
 
     let padL, padR, padT, padB;
     if (wide) {
-      padL = 24; padR = 96; padT = 20; padB = 44;
+      padL = 16; padR = 64; padT = 16; padB = 28;
     } else {
       padL = 14; padR = document.body.classList.contains('route-active') ? 64 : 24;
       padT = 14;
@@ -2527,7 +2552,7 @@ class IndoorNavigator {
     const svg = document.getElementById('indoorSvg');
     if (svg) {
       svg.classList.toggle('low-zoom', this.scale < 0.62);
-      svg.classList.toggle('mid-zoom', this.scale < 0.8);
+      svg.classList.toggle('mid-zoom', this.scale < 0.62);
     }
   }
 
