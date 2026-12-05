@@ -163,7 +163,7 @@ html, body {
 .sp-title { margin: 0; font-family: var(--font-sans); font-size: 26px; line-height: 1.16; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
 .sp-subtitle { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .sp-stats { margin-top: 18px; padding: 14px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); display: flex; gap: 28px; }
-.sp-stat-value { font-family: var(--font-mono); font-size: 28px; font-weight: 500; color: var(--ink); line-height: 1.1; }
+.sp-stat-value { font-family: var(--font-mono); font-size: 32px; font-weight: 500; color: var(--ink); line-height: 1.1; }
 .sp-stat-label { margin-top: 4px; font-size: 13px; color: var(--muted); }
 .sp-steps { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 28px 0; -webkit-overflow-scrolling: touch; }
 .sp-steps-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
@@ -182,6 +182,15 @@ html, body {
 .sp-menu-item:hover { background: rgba(27,37,64,.04); }
 .entrance-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); min-height: 0; }
 .entrance-hint:empty { display: none; }
+.sp-quick-actions { display: flex; gap: 18px; margin-top: 10px; }
+.sp-link {
+  border: 0; background: none; padding: 0;
+  font: 500 12.5px var(--font-sans); color: var(--muted);
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+}
+.sp-link i { font-size: 11px; }
+.sp-link:hover { color: var(--ink); }
+.sp-link.is-current { color: var(--ink); font-weight: 600; }
 
 /* ─── DESKTOP MAP SEARCH OVERLAY ─── */
 .map-search-overlay {
@@ -1792,8 +1801,14 @@ body.route-active .mobile-chips { display: none !important; }
 .floor-switcher .floor-btn { width:44px; height:44px; border:0; background:#fff; color:var(--ink); font:500 12px var(--font-mono); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
 .floor-switcher .floor-btn + .floor-btn { border-top:1px solid var(--line-soft); }
 .floor-switcher .floor-btn.active { background:var(--ink); color:#fff; }
-/* ensure map-viewport fills map-shell */
-.map-shell .map-viewport { position:absolute; inset:0; width:100%; height:100%; }
+/* The plan starts BELOW the search + tabs chrome instead of sliding under it. */
+.map-shell { --map-chrome-top: 124px; }
+@media (max-width: 899px) { .map-shell { --map-chrome-top: 76px; } }
+.map-shell .map-viewport {
+  position: absolute;
+  inset: var(--map-chrome-top) 0 0 0;
+  width: 100%;
+}
 /* entrance picker in side panel spacing */
 .sp-top .entrance-picker { margin-top: 18px; }
 .sp-top .entrance-picker-label { margin-bottom: 10px; }
@@ -1806,9 +1821,9 @@ body.route-active .mobile-chips { display: none !important; }
 .step-text { font-size:14px; color:var(--ink); line-height:1.4; }
 .step-text div:last-child { font-family: var(--font-mono); font-size:11px; color:var(--muted); margin-top:2px; }
 
-/* Route lines (brief: 30 navy casing + 17 gold) */
-.active-nav-glow { stroke:#1B2540; stroke-width:22; stroke-linecap:round; stroke-linejoin:round; fill:none; opacity:1; }
-.active-nav-line { stroke:#F5B324; stroke-width:17; stroke-linecap:round; stroke-linejoin:round; fill:none; }
+/* Route lines (printed-plan weight) */
+.active-nav-glow { stroke:#1B2540; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; fill:none; opacity:1; }
+.active-nav-line { stroke:#F5B324; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; fill:none; }
 body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: routeDash 1s linear infinite; }
 @keyframes routeDash { to { stroke-dashoffset: -42; } }
 @media (prefers-reduced-motion: reduce) { body.mode-navigating .active-nav-line { animation: none; } }
@@ -1840,27 +1855,27 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 /* Walls — thin slate segments with soft ends, never a closed box */
 .plan-wall {
   stroke: #5C667F;
-  stroke-width: 12;
+  stroke-width: 7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Corridor captions — semibold slate, quiet */
+/* Corridor captions — quiet slate, legible at overview zoom */
 .corridor-label {
   font-family: var(--font-sans);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  fill: #5C667F;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  fill: #7A8196;
 }
 
 /* Junction stamps */
 .junction-box { fill: #FBE4E4; stroke: #EBC6C6; stroke-width: 1; }
 .junction-label {
   font-family: var(--font-sans);
-  font-size: 7.5px;
+  font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   fill: #8A5C5C;
 }
 
@@ -1932,7 +1947,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 /* Route: navy casing + gold centre, printed-plan weight */
 .active-nav-glow {
   stroke: var(--ink);
-  stroke-width: 22;
+  stroke-width: 10;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1940,7 +1955,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 }
 .active-nav-line {
   stroke: var(--gold);
-  stroke-width: 12.5;
+  stroke-width: 6;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2076,7 +2091,7 @@ body.mode-navigating .user-heading-cone { opacity: .55; }
 .sp-eyebrow:empty { display: none; }
 
 /* Junction caption sized for the smaller stamp */
-.junction-label { font-size: 7px; }
+.junction-label { font-size: 11.5px; }
 
 
 /* Zoom-based label detail: at overview zoom keep only destination + entrances
@@ -2084,8 +2099,13 @@ body.mode-navigating .user-heading-cone { opacity: .55; }
 #indoorSvg.low-zoom .room-label-group { opacity: 0.55; }
 #indoorSvg.low-zoom .room-node.is-dest .room-label-group { opacity: 1; }
 #indoorSvg.low-zoom .entrance-label { opacity: 1; }
-#indoorSvg.low-zoom .junction-label,
+#indoorSvg.low-zoom .junction-node { display: none; }
 #indoorSvg.low-zoom .transit-label { opacity: 0.35; }
+
+/* Below ~0.8 zoom the small stamped captions cannot reach 9px, so keep them
+   out of the drawing until the user zooms in. */
+#indoorSvg.mid-zoom .junction-node,
+#indoorSvg.mid-zoom .corridor-label { display: none; }
 
 /* Live Walk keeps the map clean: hide the map tool stack while walking. */
 body.mode-navigating #mapControls { opacity: 0; pointer-events: none; transition: opacity .2s ease; }

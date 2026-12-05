@@ -635,7 +635,7 @@ class IndoorNavigator {
         const prev = i > 0 ? room.y - sorted[i - 1].y : Infinity;
         const next = i < sorted.length - 1 ? sorted[i + 1].y - room.y : Infinity;
         const gap = Math.min(prev, next);
-        const h = isFinite(gap) ? clamp(gap - 10, 32, 46) : 40;
+        const h = isFinite(gap) ? clamp(gap - 8, 42, 50) : 46;
         const w = 38;
         const x = dir > 0 ? room.x : room.x - w;
         const rect = { x: clamp(x, 4, W - 4 - w), y: room.y - h / 2, w, h };
@@ -662,13 +662,27 @@ class IndoorNavigator {
       else grow(w.fixed - 6, w.from, w.fixed + 6, w.to);
     });
     (this.floorData.entrances || []).forEach(e => grow(e.x - 78, e.y - 24, e.x + 78, e.y + 44));
-    const M = 14;
+    // Transit boxes are drawn just outside the room rows; include them so the
+    // fitted plan never clips the stairs/lift against the viewport edge.
+    const transitBoxes = {
+      stair_west: { x: westWall - 84, y: northWall + 120, w: 82, h: 46 },
+      stair_east: { x: eastWall + 86, y: northWall + 120, w: 82, h: 46 },
+      elevator: { x: midWall + 96, y: (northWall + southWall) / 2, w: 74, h: 40 }
+    };
+    (this.floorData.nodes || []).filter(n => n.type === 'transit').forEach(n => {
+      const t = transitBoxes[n.id];
+      if (!t) return;
+      grow(t.x - t.w / 2 - 6, t.y - t.h / 2 - 6, t.x + t.w / 2 + 6, t.y + t.h / 2 + 6);
+    });
+    const M = 16;
     const bounds = {
       x: Math.max(0, minX - M),
       y: Math.max(0, minY - M)
     };
-    bounds.w = Math.min(W, maxX + M) - bounds.x;
-    bounds.h = Math.min(H, maxY + M) - bounds.y;
+    // Do not clamp to the source image canvas: the synthesized plan draws a
+    // little beyond it, and clamping here is what clipped the east wing.
+    bounds.w = (maxX + M) - bounds.x;
+    bounds.h = (maxY + M) - bounds.y;
 
     this.plan = {
       W, H, rows, wallRuns, rects, bounds,
@@ -854,10 +868,11 @@ class IndoorNavigator {
     jct.push({ x: jxMid, y: (wall.north + wall.south) / 2 });
     jct.forEach(({ x, y }) => {
       const g = el('g', { class: 'junction-node', transform: `translate(${x}, ${y})` });
-      el('rect', { x: -19, y: -17, width: 38, height: 34, rx: 2, class: 'junction-box' }, g);
+      el('rect', { x: -17, y: -29, width: 34, height: 58, rx: 2, class: 'junction-box' }, g);
       const t = el('text', {
         class: 'junction-label', 'text-anchor': 'middle',
-        x: 0, y: 3, transform: 'rotate(-90)'
+        x: 0, y: 4, transform: 'rotate(-90)', textLength: 52,
+        lengthAdjust: 'spacingAndGlyphs'
       }, g);
       t.textContent = 'Junction';
     });
@@ -955,11 +970,8 @@ class IndoorNavigator {
         rx: 6, class: `room-shape r-${room.type}`
       }, g);
 
-      const longSide = (geo.row === 'west' || geo.row === 'east') &&
-        String(room.label).length > 26;
-      const rotated = geo.rotated || longSide;
-      const layout = this.layoutRoomLabel(room.label, rect.w, rect.h, rotated,
-        room.id === this.destinationId);
+      const isDest = room.id === this.destinationId;
+      const { layout, rotated } = this.chooseRoomLabelLayout(room, geo, isDest);
       const labelG = el('g', {
         class: 'room-label-group',
         transform: rotated
@@ -967,11 +979,16 @@ class IndoorNavigator {
           : `translate(${geo.cx}, ${geo.cy})`
       }, g);
       layout.lines.forEach((line, i) => {
-        const t = el('text', {
+        const attrs = {
           class: 'room-label', 'text-anchor': 'middle', x: 0,
           y: (i - (layout.lines.length - 1) / 2) * layout.lh + layout.fs * 0.36,
           'font-size': layout.fs
-        }, labelG);
+        };
+        if (layout.compress && line.length * layout.fs * 0.56 > layout.runW) {
+          attrs.textLength = layout.runW;
+          attrs.lengthAdjust = 'spacingAndGlyphs';
+        }
+        const t = el('text', attrs, labelG);
         t.textContent = line;
       });
 
@@ -984,11 +1001,11 @@ class IndoorNavigator {
       }[geo.row] || [0, 0];
       const dx = d.x + nudge[0];
       const dy = d.y + nudge[1];
-      const pw = d.orient === 'h' ? 28 : 12;
-      const ph = d.orient === 'h' ? 12 : 28;
+      const pw = d.orient === 'h' ? 24 : 16;
+      const ph = d.orient === 'h' ? 16 : 24;
       el('rect', {
         x: dx - pw / 2, y: dy - ph / 2, width: pw, height: ph,
-        rx: 4, class: 'door-pill'
+        rx: 5, class: 'door-pill'
       }, g);
 
       const hit = el('rect', {
@@ -1004,42 +1021,87 @@ class IndoorNavigator {
     });
   }
 
-  // Wrap a full room name into a box without truncation; shrink the font
-  // until every word fits. `rotated` swaps the available run/stack axes.
-  layoutRoomLabel(text, boxW, boxH, rotated, isDest = false) {
-    const runW = (rotated ? boxH : boxW) - 7;    // length available for a line
-    const stackH = (rotated ? boxW : boxH) - (isDest ? 0 : 6);  // total height for all lines
-    const words = String(text).split(/\s+/).filter(Boolean);
+  // Wrap a full room name into a box without truncation or mid-word breaks;
+  // shrink the font until every word fits. `rotated` swaps the run/stack axes.
+  layoutRoomLabel(text, boxW, boxH, rotated, isDest = false, opts = {}) {
+    const charFactor = opts.charFactor || 0.56;
+    const runW = (rotated ? boxH : boxW) - 4;    // length available for a line
+    const stackH = (rotated ? boxW : boxH) - (isDest ? 0 : 4);  // total height for all lines
+    // Break opportunities: spaces, and after a hyphen (never inside a word).
+    const pieces = [];
+    String(text).split(/\s+/).filter(Boolean).forEach(w => {
+      const parts = w.match(/[^-]+-?/g) || [w];
+      parts.forEach(p => pieces.push(p));
+    });
     const wrap = (perLine) => {
       const lines = [];
       let cur = '';
-      words.forEach(w => {
+      pieces.forEach(w => {
         const next = cur ? `${cur} ${w}` : w;
         if (next.length <= perLine) { cur = next; return; }
         if (cur) lines.push(cur);
-        if (w.length > perLine) {
-          for (let i = 0; i < w.length; i += perLine) lines.push(w.slice(i, i + perLine));
-          cur = '';
-        } else {
-          cur = w;
-        }
+        cur = w;
       });
       if (cur) lines.push(cur);
       return lines;
     };
 
-    const longest = Math.max(...words.map(w => w.length), 1);
-    for (let fs = 13.0; fs >= 7.5; fs -= 0.3) {
-      const charW = fs * 0.505;
+    // Forced size (washrooms): keep the type legible and let the renderer
+    // condense any line that would overrun the box.
+    if (opts.forceFs) {
+      const fs = opts.forceFs;
+      const perLine = Math.max(4, Math.floor(runW / (fs * charFactor)));
+      const lines = wrap(perLine);
+      return {
+        lines, fs, lh: fs * 1.14,
+        fits: lines.length * fs * 1.14 <= stackH,
+        runW, compress: true
+      };
+    }
+
+    const longest = Math.max(...pieces.map(w => w.length), 1);
+    for (let fs = 13.0; fs >= 7.0; fs -= 0.25) {
+      const charW = fs * charFactor;
       const perLine = Math.max(4, Math.floor(runW / charW));
       if (longest > perLine) continue; // keep words whole; shrink instead
       const lh = fs * 1.14;
       const lines = wrap(perLine);
-      if (lines.length * lh <= stackH) return { lines, fs, lh };
+      if (lines.length * lh <= stackH) {
+        return { lines, fs, lh, fits: true, runW, compress: false };
+      }
     }
-    // Very narrow box: allow the longest word to break.
-    const fs = 7.5, perLine = Math.max(4, Math.floor(runW / (fs * 0.505)));
-    return { lines: wrap(perLine), fs, lh: fs * 1.14 };
+    // Nothing fits cleanly: keep every word whole at the smallest size and let
+    // the caller decide whether to rotate instead.
+    const fs = 7.0;
+    const perLine = Math.max(4, Math.floor(runW / (fs * charFactor)));
+    return {
+      lines: wrap(perLine), fs, lh: fs * 1.14, fits: false, runW, compress: false
+    };
+  }
+
+  // Pick upright vs rotated for a room label: upright whenever it stays
+  // legible, rotated only when the box genuinely cannot carry it.
+  chooseRoomLabelLayout(room, geo, isDest = false) {
+    // Washrooms are narrow bays: rotate, hold a legible size, and condense the
+    // longest line rather than breaking the word.
+    if (room.type === 'washroom') {
+      const layout = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, true, isDest, { forceFs: 9.0 });
+      return { layout, rotated: true };
+    }
+    const narrow = geo.rotated ||
+      ((geo.row === 'west' || geo.row === 'east') && String(room.label).length > 26);
+    let layout = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, false, isDest);
+    let rotated = false;
+    if (narrow) {
+      const rot = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, true, isDest);
+      if (layout.fs >= 9.0 && layout.fits) {
+        rotated = false;
+      } else if (rot.fs > layout.fs + 0.4) {
+        rotated = true;
+        layout = rot;
+      }
+    }
+    return { layout, rotated };
   }
 
   // ─── FLOOR SWITCHER (only floors that exist in data) ────────────────
@@ -1557,10 +1619,7 @@ class IndoorNavigator {
     const room = this.roomMap && this.roomMap[id];
     const labelG = g.querySelector('.room-label-group');
     if (!room || !geo || !labelG) return;
-    const longSide = (geo.row === 'west' || geo.row === 'east') &&
-      String(room.label).length > 26;
-    const rotated = geo.rotated || longSide;
-    const layout = this.layoutRoomLabel(room.label, geo.rect.w, geo.rect.h, rotated, isDest);
+    const { layout, rotated } = this.chooseRoomLabelLayout(room, geo, isDest);
     labelG.setAttribute('transform', rotated
       ? `translate(${geo.cx}, ${geo.cy}) rotate(-90)`
       : `translate(${geo.cx}, ${geo.cy})`);
@@ -1573,6 +1632,10 @@ class IndoorNavigator {
       t.setAttribute('x', 0);
       t.setAttribute('y', (i - (layout.lines.length - 1) / 2) * layout.lh + layout.fs * 0.36);
       t.setAttribute('font-size', layout.fs);
+      if (layout.compress && line.length * layout.fs * 0.56 > layout.runW) {
+        t.setAttribute('textLength', layout.runW);
+        t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      }
       t.textContent = line;
       labelG.appendChild(t);
     });
@@ -1635,13 +1698,13 @@ class IndoorNavigator {
 
     let padL, padR, padT, padB;
     if (wide) {
-      padL = 8;    // panel is flex sibling; viewport already excludes it
+      padL = 12;   // panel is flex sibling; viewport already excludes it
       padR = 64;   // bottom-right control stack
-      padT = 148;  // search + tabs overlay
-      padB = 48;
+      padT = 16;   // plan already starts below the search + tabs chrome
+      padB = 40;
     } else {
-      padL = 14; padR = 72;  // control stack right
-      padT = document.body.classList.contains('route-active') ? 72 : 150;
+      padL = 14; padR = 64;  // control stack right
+      padT = 12;             // plan already starts below the search bar
       // Route preview: zoom closer than the whole-floor fit so room names stay
       // readable on a phone, as in the reference.
       const sheet = this.detailSheet;
@@ -2370,14 +2433,14 @@ class IndoorNavigator {
 
     let padL, padR, padT, padB;
     if (wide) {
-      padL = 44; padR = 104; padT = 148; padB = 56;
+      padL = 24; padR = 96; padT = 20; padB = 44;
     } else {
-      padL = 14; padR = document.body.classList.contains('route-active') ? 76 : 24;
-      padT = document.body.classList.contains('route-active') ? 96 : 184;
+      padL = 14; padR = document.body.classList.contains('route-active') ? 64 : 24;
+      padT = 14;
       const sheet = this.detailSheet;
       padB = (sheet && sheet.classList.contains('open'))
-        ? Math.max(40, sheet.offsetHeight + 18)
-        : 48;
+        ? Math.max(40, sheet.offsetHeight + 12)
+        : 44;
     }
 
     const b2 = this.plan.bounds;
@@ -2409,10 +2472,10 @@ class IndoorNavigator {
     const vpW = this.viewportEl.clientWidth || window.innerWidth;
     const vpH = this.viewportEl.clientHeight || window.innerHeight;
     const wide = window.innerWidth >= 900;
-    const padL = wide ? 48 : 16;
-    const padR = wide ? 120 : 84;
-    const padT = wide ? 150 : document.body.classList.contains('route-active') ? 100 : 168;
-    let padB = wide ? 56 : 56;
+    const padL = wide ? 24 : 16;
+    const padR = wide ? 96 : 84;
+    const padT = wide ? 20 : 14;
+    let padB = wide ? 44 : 56;
     const sheet = this.detailSheet;
     if (!wide && sheet && sheet.classList.contains('open')) {
       padB = Math.max(56, sheet.offsetHeight + 20);
@@ -2462,7 +2525,10 @@ class IndoorNavigator {
     this.clampTranslate();
     this.svgContainer.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0) scale(${this.scale})`;
     const svg = document.getElementById('indoorSvg');
-    if (svg) svg.classList.toggle('low-zoom', this.scale < 0.62);
+    if (svg) {
+      svg.classList.toggle('low-zoom', this.scale < 0.62);
+      svg.classList.toggle('mid-zoom', this.scale < 0.8);
+    }
   }
 
   // Keep at least a slice of the plan inside the viewport at all times.

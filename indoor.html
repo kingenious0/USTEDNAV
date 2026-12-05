@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#F4F1EA">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="indoor/indoor-viewer.css?v=3.6.9">
+  <link rel="stylesheet" href="indoor/indoor-viewer.css?v=3.7.0">
 </head>
 <body>
 
@@ -34,6 +34,10 @@
           <div class="entrance-picker-label">WHICH DOOR DID YOU COME IN THROUGH?</div>
           <div class="entrance-pick-row" data-entrance-pick-row></div>
           <p class="entrance-hint" id="entranceHint"></p>
+          <div class="sp-quick-actions">
+            <button class="sp-link" id="btnSetAsOrigin" type="button"><i class="fas fa-location-crosshairs"></i><span>Set As Start</span></button>
+            <button class="sp-link" id="spFullPlanBtn" type="button"><i class="fas fa-expand"></i><span>Full Plan</span></button>
+          </div>
         </div>
 
         <div class="sp-stats" id="routeMetricsStrip">
@@ -63,15 +67,6 @@
         <button class="sp-btn-secondary" id="spShareBtn" type="button" onclick="copyShareLink()" aria-label="Share room link">
           <i class="fas fa-share-nodes"></i><span class="sp-share-label">Share</span>
         </button>
-        <div class="sp-footer-menu">
-          <button class="sp-btn-secondary sp-btn-icon" id="spMoreBtn" type="button" aria-label="More actions" aria-expanded="false">
-            <i class="fas fa-ellipsis"></i>
-          </button>
-          <div class="sp-more-menu" id="spMoreMenu">
-            <button class="sp-menu-item" id="btnSetAsOrigin" type="button"><i class="fas fa-location-crosshairs"></i><span>Set As Start</span></button>
-            <button class="sp-menu-item" id="spFullPlanBtn" type="button"><i class="fas fa-expand"></i><span>Full Plan</span></button>
-          </div>
-        </div>
       </div>
     </aside>
 
@@ -143,10 +138,6 @@
       <div class="map-controls" id="mapControls">
         <div class="ctrl-group floor-switcher" id="floorSwitcher" role="group" aria-label="Floor selector"></div>
         <div class="ctrl-group">
-          <button class="ctrl-btn" id="fitRouteBtn" type="button" aria-label="Fit route" title="Fit route"><i class="fas fa-route"></i></button>
-          <button class="ctrl-btn" id="fitFloorBtn" type="button" aria-label="Whole floor" title="Whole floor"><i class="fas fa-vector-square"></i></button>
-        </div>
-        <div class="ctrl-group">
           <button class="ctrl-btn" id="zoomInBtn" type="button" aria-label="Zoom in"><i class="fas fa-plus"></i></button>
           <button class="ctrl-btn" id="zoomOutBtn" type="button" aria-label="Zoom out"><i class="fas fa-minus"></i></button>
         </div>
@@ -160,7 +151,6 @@
         <span class="legend-item"><span class="swatch s-lecture"></span>Lecture rooms</span>
         <span class="legend-item"><span class="swatch s-office"></span>Offices</span>
         <span class="legend-item"><span class="swatch s-washroom"></span>Washrooms</span>
-        <span class="legend-item"><span class="swatch s-stairs"></span>Stairs</span>
       </div>
 
       <!-- Mobile bottom sheet -->
@@ -273,6 +263,6 @@
       }
     }
   </script>
-  <script src="indoor/indoor-viewer.js?v=3.6.9"></script>
+  <script src="indoor/indoor-viewer.js?v=3.7.0"></script>
 </body>
 </html>
