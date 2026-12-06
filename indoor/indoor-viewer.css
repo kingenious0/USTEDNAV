@@ -1981,10 +1981,10 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 .entrance-node:focus-visible { outline: none; }
 .entrance-node:focus-visible .entrance-box { stroke: var(--gold); stroke-width: 2.5; }
 
-/* Route: navy casing + gold centre, printed-plan weight */
+/* Route: navy casing (0.015W) + gold centre (0.0085W), round caps/joins */
 .active-nav-glow {
   stroke: var(--ink);
-  stroke-width: 15;
+  stroke-width: 15.6;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1992,7 +1992,7 @@ body.mode-navigating .active-nav-line { stroke-dasharray: 24 18; animation: rout
 }
 .active-nav-line {
   stroke: var(--gold);
-  stroke-width: 8;
+  stroke-width: 8.84;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;

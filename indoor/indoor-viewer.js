@@ -686,8 +686,18 @@ class IndoorNavigator {
     bounds.w = (maxX + M) - bounds.x;
     bounds.h = (maxY + M) - bounds.y;
 
+    const nTop = northWall + 5;
+    const sBot = southWall - 5;
+    const corridors = {
+      north: { id: 'north', axis: 'h', y: nTop + 27, x1: westWall - 58, x2: eastWall + 58, w: 54 },
+      south: { id: 'south', axis: 'h', y: sBot - 27, x1: westWall - 58, x2: eastWall + 58, w: 54 },
+      west:  { id: 'west',  axis: 'v', x: westWall - 31, y1: nTop, y2: sBot, w: 54 },
+      east:  { id: 'east',  axis: 'v', x: eastWall + 31, y1: nTop, y2: sBot, w: 54 },
+      mid:   { id: 'mid',   axis: 'v', x: midWall - 30,  y1: nTop, y2: sBot, w: 52 }
+    };
+
     this.plan = {
-      W, H, rows, wallRuns, rects, bounds,
+      W, H, rows, wallRuns, rects, bounds, corridors,
       walls: { north: northWall, south: southWall, west: westWall, east: eastWall, mid: midWall },
       center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }
     };
@@ -1064,9 +1074,10 @@ class IndoorNavigator {
   // Wrap a full room name into a box without truncation or mid-word breaks;
   // shrink the font until every word fits. `rotated` swaps the run/stack axes.
   layoutRoomLabel(text, boxW, boxH, rotated, isDest = false, opts = {}) {
-    const charFactor = opts.charFactor || 0.56;
-    const runW = (rotated ? boxH : boxW) - 4;    // length available for a line
-    const stackH = (rotated ? boxW : boxH) - (isDest ? 6 : 4);  // total height for all lines
+    const charFactor = opts.charFactor || (isDest ? 0.60 : 0.58);
+    const pad = isDest ? 6 : 4;
+    const runW = (rotated ? boxH : boxW) - pad;    // length available for a line
+    const stackH = (rotated ? boxW : boxH) - pad;  // total height for all lines
     // Break opportunities: spaces, and after a hyphen (never inside a word).
     const pieces = [];
     String(text).split(/\s+/).filter(Boolean).forEach(w => {
@@ -1100,7 +1111,7 @@ class IndoorNavigator {
     }
 
     const longest = Math.max(...pieces.map(w => w.length), 1);
-    for (let fs = 13.0; fs >= 7.0; fs -= 0.25) {
+    for (let fs = 13.0; fs >= 4.5; fs -= 0.25) {
       const charW = fs * charFactor;
       const perLine = Math.max(4, Math.floor(runW / charW));
       if (longest > perLine) continue; // keep words whole; shrink instead
@@ -1112,10 +1123,10 @@ class IndoorNavigator {
     }
     // Nothing fits cleanly: keep every word whole at the smallest size and let
     // the caller decide whether to rotate instead.
-    const fs = 7.0;
+    const fs = 4.5;
     const perLine = Math.max(4, Math.floor(runW / (fs * charFactor)));
     return {
-      lines: wrap(perLine), fs, lh: fs * 1.14, fits: false, runW, compress: false
+      lines: wrap(perLine), fs, lh: fs * 1.14, fits: false, runW, compress: true
     };
   }
 
@@ -1530,6 +1541,172 @@ class IndoorNavigator {
     }
   }
 
+  getDoorTabCenter(roomId) {
+    const geo = this.roomRects && this.roomRects[roomId];
+    if (!geo || !geo.door) return null;
+    const nudge = {
+      north: [0, 4], south: [0, -4],
+      west: [-4, 0], east: [4, 0], mid: [-4, 0],
+      'wash-w': [4, 0], 'wash-e': [-4, 0]
+    }[geo.row] || [0, 0];
+    return { x: geo.door.x + nudge[0], y: geo.door.y + nudge[1] };
+  }
+
+  nearestCorridorProjection(pt, preferredAxis = null) {
+    const C = this.plan && this.plan.corridors;
+    if (!C) return { x: pt.x, y: pt.y, corr: null };
+    const list = Object.values(C).filter(c => !preferredAxis || c.axis === preferredAxis);
+    let best = null;
+    let bestD = Infinity;
+    let bestProj = { x: pt.x, y: pt.y };
+    list.forEach(c => {
+      let px, py;
+      if (c.axis === 'h') {
+        px = Math.max(c.x1, Math.min(c.x2, pt.x));
+        py = c.y;
+      } else {
+        px = c.x;
+        py = Math.max(c.y1, Math.min(c.y2, pt.y));
+      }
+      const d = Math.hypot(pt.x - px, pt.y - py);
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+        bestProj = { x: px, y: py };
+      }
+    });
+    return { x: bestProj.x, y: bestProj.y, corr: best };
+  }
+
+  snapNodeToCorridorCenter(node) {
+    const C = this.plan && this.plan.corridors;
+    if (!C) return { x: node.x, y: node.y };
+    // Match against the raw graph corridor coordinates in floorData.corridors
+    const rawCorrs = (this.floorData && this.floorData.corridors) || [];
+    let hKey = null;
+    let vKey = null;
+    const tol = 25;
+
+    rawCorrs.forEach(rc => {
+      if (rc.axis === 'horizontal' && Math.abs(node.y - rc.y) <= tol && node.x >= rc.x1 - tol && node.x <= rc.x2 + tol) {
+        if (rc.id.includes('north')) hKey = 'north';
+        else if (rc.id.includes('south')) hKey = 'south';
+      }
+      if (rc.axis === 'vertical' && Math.abs(node.x - rc.x) <= tol && node.y >= rc.y1 - tol && node.y <= rc.y2 + tol) {
+        if (rc.id.includes('west')) vKey = 'west';
+        else if (rc.id.includes('east')) vKey = 'east';
+        else if (rc.id.includes('mid')) vKey = 'mid';
+      }
+    });
+
+    if (hKey && vKey && C[hKey] && C[vKey]) {
+      return { x: C[vKey].x, y: C[hKey].y };
+    }
+    if (hKey && C[hKey]) {
+      return { x: Math.max(C[hKey].x1, Math.min(C[hKey].x2, node.x)), y: C[hKey].y };
+    }
+    if (vKey && C[vKey]) {
+      return { x: C[vKey].x, y: Math.max(C[vKey].y1, Math.min(C[vKey].y2, node.y)) };
+    }
+    const proj = this.nearestCorridorProjection(node);
+    return { x: proj.x, y: proj.y };
+  }
+
+  buildDrawnRoutePoints(path) {
+    if (!path || path.length < 2) return [];
+    const startId = path[0];
+    const destId = path[path.length - 1];
+
+    const startNode = this.nodeMap[startId] || this.roomMap[startId] || this.entranceMap[startId];
+    const destNode = this.roomMap[destId] || this.nodeMap[destId];
+    if (!startNode || !destNode) return [];
+
+    const startPt = this.roomMap[startId]
+      ? (this.getDoorTabCenter(startId) || { x: startNode.x, y: startNode.y })
+      : { x: startNode.x, y: startNode.y };
+    const destPt = this.roomMap[destId]
+      ? (this.getDoorTabCenter(destId) || { x: destNode.x, y: destNode.y })
+      : { x: destNode.x, y: destNode.y };
+
+    // Snap intermediate nodes onto corridor centerlines; drop any intermediate room doors
+    const midPts = [];
+    for (let i = 1; i < path.length - 1; i++) {
+      const id = path[i];
+      if (this.roomMap[id]) {
+        const proj = this.nearestCorridorProjection(this.roomMap[id]);
+        midPts.push({ x: proj.x, y: proj.y });
+        continue;
+      }
+      const n = this.nodeMap[id];
+      if (!n) continue;
+      midPts.push(this.snapNodeToCorridorCenter(n));
+    }
+
+    // Two short perpendicular spurs: start -> nearest corridor centerline,
+    // and nearest corridor centerline -> destination door.
+    const startProj = this.nearestCorridorProjection(startPt);
+    const destProj = this.nearestCorridorProjection(destPt);
+
+    const raw = [
+      startPt,
+      { x: startProj.x, y: startProj.y },
+      ...midPts,
+      { x: destProj.x, y: destProj.y },
+      destPt
+    ];
+
+    // Collapse near-duplicate consecutive points
+    const dedup = [];
+    raw.forEach(p => {
+      if (!dedup.length || Math.hypot(p.x - dedup[dedup.length - 1].x, p.y - dedup[dedup.length - 1].y) > 0.5) {
+        dedup.push({ x: p.x, y: p.y });
+      }
+    });
+
+    // Keep only corner points (remove collinear intermediate points)
+    if (dedup.length <= 2) return dedup;
+    const out = [dedup[0]];
+    for (let i = 1; i < dedup.length - 1; i++) {
+      const a = out[out.length - 1];
+      const b = dedup[i];
+      const c = dedup[i + 1];
+      const sameX = Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5;
+      const sameY = Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5;
+      if (!sameX && !sameY) out.push(b);
+    }
+    out.push(dedup[dedup.length - 1]);
+    return out;
+  }
+
+  buildRoundedRoutePath(pts, radius = 10) {
+    if (!pts || !pts.length) return '';
+    if (pts.length === 1) return `M ${pts[0].x},${pts[0].y}`;
+    if (pts.length === 2 || radius <= 0) {
+      return `M ${pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')}`;
+    }
+    let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1];
+      const b = pts[i];
+      const c = pts[i + 1];
+      const d1 = Math.hypot(b.x - a.x, b.y - a.y);
+      const d2 = Math.hypot(c.x - b.x, c.y - b.y);
+      const r = Math.min(radius, d1 / 2, d2 / 2);
+      if (r < 0.5) {
+        d += ` L ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+        continue;
+      }
+      const p1x = b.x - ((b.x - a.x) / d1) * r;
+      const p1y = b.y - ((b.y - a.y) / d1) * r;
+      const p2x = b.x + ((c.x - b.x) / d2) * r;
+      const p2y = b.y + ((c.y - b.y) / d2) * r;
+      d += ` L ${p1x.toFixed(1)},${p1y.toFixed(1)} Q ${b.x.toFixed(1)},${b.y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` L ${last.x.toFixed(1)},${last.y.toFixed(1)}`;
+    return d;
+  }
+
   // ─── STEP 4: ROUTING & RELATIVE BEARING CALCULATION (Δθ) ───────
 
   calculateAndDrawRoute(destRoomId, fit = true) {
@@ -1557,45 +1734,31 @@ class IndoorNavigator {
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
 
-    // 2. Draw Route Geometry (near-duplicate points collapse so thick
-    //    strokes do not loop at the destination doorway).
-    const rawPts = routeResult.path
-      .map(id => this.nodeMap[id] || this.roomMap[id])
-      .filter(Boolean);
-    const pts = rawPts.filter((p, i) => i === 0 ||
-      Math.hypot(p.x - rawPts[i - 1].x, p.y - rawPts[i - 1].y) > 6);
-    const points = pts.map(p => `${p.x},${p.y}`);
-    const d = `M ${points.join(' L ')}`;
+    // 2. Draw Route Geometry down corridor centerlines with two perpendicular spurs.
+    const W = (this.plan && this.plan.W) || 1040;
+    const pts = this.buildDrawnRoutePoints(routeResult.path);
+    const d = this.buildRoundedRoutePath(pts, 0.01 * W);
 
-    // Soft Background Glow
+    // Navy casing (0.015W) under gold core (0.0085W), round caps & joins
     const glowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     glowPath.setAttribute('d', d);
     glowPath.setAttribute('fill', 'none');
     glowPath.setAttribute('class', 'active-nav-glow');
+    glowPath.style.strokeWidth = `${(0.015 * W).toFixed(2)}`;
     this.layers.route.appendChild(glowPath);
 
-    // Animated Directional Walking Line
     const activePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     activePath.setAttribute('d', d);
     activePath.setAttribute('fill', 'none');
     activePath.setAttribute('class', 'active-nav-line');
+    activePath.style.strokeWidth = `${(0.0085 * W).toFixed(2)}`;
     this.layers.route.appendChild(activePath);
 
-    // 3. Destination Pin Overlay (ink pin, gold ring — printed-plan colors).
-    //    Nudged off the doorway into the corridor so it never sits on top of
-    //    the room's label, exactly like the printed reference.
-    const dGeo = this.roomRects[destRoomId];
-    let pinX = destRoom.x;
-    let pinY = destRoom.y;
-    const pinNudge = 15;
-    if (dGeo) {
-      if (dGeo.row === 'north') pinY += pinNudge;
-      else if (dGeo.row === 'south') pinY -= pinNudge;
-      else if (dGeo.row === 'west' || dGeo.row === 'mid') pinX -= pinNudge;
-      else if (dGeo.row === 'east') pinX += pinNudge;
-    }
+    // 3. Destination Marker: small gold dot (0.009W) with navy ring (0.004W)
+    //    placed directly on the door tab itself, never covering the room label.
+    const doorTab = this.getDoorTabCenter(destRoomId) || { x: destRoom.x, y: destRoom.y };
     const pulseG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    pulseG.setAttribute('transform', `translate(${pinX}, ${pinY})`);
+    pulseG.setAttribute('transform', `translate(${doorTab.x}, ${doorTab.y})`);
 
     const pulseRing = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     pulseRing.setAttribute('class', 'dest-pulse-ring');
@@ -1603,10 +1766,10 @@ class IndoorNavigator {
     pulseG.appendChild(pulseRing);
 
     const pin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    pin.setAttribute('r', '12');
+    pin.setAttribute('r', (0.009 * W).toFixed(2));
     pin.setAttribute('fill', '#F5B324');
     pin.setAttribute('stroke', '#1B2540');
-    pin.setAttribute('stroke-width', '3.5');
+    pin.setAttribute('stroke-width', (0.004 * W).toFixed(2));
     pin.setAttribute('class', 'target-room-pin');
     pulseG.appendChild(pin);
 
