@@ -141,6 +141,8 @@ class IndoorNavigator {
     this.renderFloor();
     this.renderEntranceTabs();
     this.initUserMarker();
+    this.resetPanel();
+    this.updateEntranceHint();
     
     // Initial centering with RAF and timeout fallbacks to ensure layout dimensions have computed
     this.fitToScreen();
@@ -988,7 +990,13 @@ class IndoorNavigator {
       if (!geo) return;
       const { rect } = geo;
 
-      const g = el('g', { class: `room-node t-${room.type}`, 'data-id': room.id });
+      const g = el('g', {
+        class: `room-node t-${room.type}`,
+        'data-id': room.id,
+        role: 'button',
+        tabindex: '0',
+        'aria-label': room.label
+      });
 
       el('rect', {
         x: rect.x, y: rect.y, width: rect.w, height: rect.h,
@@ -1041,6 +1049,13 @@ class IndoorNavigator {
       title.textContent = room.label;
       hit.appendChild(title);
       hit.addEventListener('click', (e) => { e.stopPropagation(); this.inspectRoom(room.id); });
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          this.inspectRoom(room.id);
+        }
+      });
 
       this.layers.rooms.appendChild(g);
     });
@@ -1438,13 +1453,13 @@ class IndoorNavigator {
 
     this.inspectedRoomId = roomId;
 
-    // If no route exists yet, default destination to this room
-    if (!this.destinationId && roomId !== this.originNodeId) {
+    // Navigate to the tapped room so route, search bar, metrics, and directions
+    // always stay in sync (unless tapping the current starting spot).
+    if (roomId !== this.originNodeId) {
       this.setDestination(roomId, false);
       return;
     }
 
-    // Otherwise show details and let user choose [Start From Here] or [Directions Here]
     this.showDetailSheet(room);
   }
 
@@ -2172,10 +2187,24 @@ class IndoorNavigator {
 
     const destLabel = isCurrentDest ? 'Resume live walk' : 'Start live walk';
     if (this.btnSetAsDest) {
+      this.btnSetAsDest.disabled = !roomId || isCurrentOrigin;
       this.btnSetAsDest.innerHTML = `<span id="btnDestText">${destLabel}</span>`;
     }
+    const shareBtn = document.getElementById('spShareBtn');
+    if (shareBtn) shareBtn.disabled = !roomId;
     const mDest = document.getElementById('mobileStartWalkBtn');
-    if (mDest) mDest.innerHTML = `<span>${destLabel}</span>`;
+    if (mDest) {
+      mDest.disabled = !roomId || isCurrentOrigin;
+      mDest.innerHTML = `<span>${destLabel}</span>`;
+    }
+  }
+
+  escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   // Return the panel / sheet to its untouched "pick a room" state.
@@ -2193,7 +2222,25 @@ class IndoorNavigator {
     const floorName = (this.floorData && this.floorData.floorName) ? this.floorData.floorName : 'Ground Floor';
     const mFloor = document.getElementById('mobileFloorMeta');
     if (mFloor) mFloor.textContent = String(floorName).replace(/\bFloor\b/i, 'floor');
-    const l1 = document.getElementById('turnStepsList'); if (l1) l1.innerHTML = '';
+    const l1 = document.getElementById('turnStepsList');
+    if (l1) {
+      const rooms = (this.floorData && this.floorData.rooms) || [];
+      const quickIds = ['room_7', 'room_24', 'washroom_1', 'porters_office'];
+      const picks = quickIds
+        .map(id => this.roomMap[id])
+        .filter(Boolean);
+      if (!picks.length && rooms.length) picks.push(...rooms.slice(0, 3));
+      const picksHtml = picks.length
+        ? `<div class="sp-empty-picks">${picks.map(r => `<button type="button" class="sp-empty-pick" data-quick-room="${r.id}">${this.escapeHtml(r.label)}</button>`).join('')}</div>`
+        : '';
+      l1.innerHTML = `<div class="sp-empty-state">Tap any room on the floor plan or search above to preview turn-by-turn directions.${picksHtml}</div>`;
+      l1.querySelectorAll('[data-quick-room]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-quick-room');
+          if (id) this.setDestination(id, true);
+        });
+      });
+    }
     const l2 = document.getElementById('mobileTurnStepsList'); if (l2) l2.innerHTML = '';
     this.updateSheetActionButtons(null);
   }
@@ -2216,7 +2263,8 @@ class IndoorNavigator {
       if (!listEl) return;
       listEl.innerHTML = rows.map((m, idx) => {
         const isLast = idx === rows.length - 1;
-        const text = isLast ? `${m.turnText}. You have arrived.` : m.turnText;
+        const safeText = this.escapeHtml(m.turnText);
+        const text = isLast ? `<strong>${safeText}.</strong> You have arrived.` : safeText;
         return `
         <div class="step-row ${isLast ? 'is-last' : ''} ${this.isNavigating && idx === this.currentManeuverIndex ? 'active' : ''} ${idx < this.currentManeuverIndex ? 'passed' : ''}">
           <span class="step-dist">${m.meters > 0 ? `${m.meters} m` : '\u2014'}</span>
@@ -2326,10 +2374,11 @@ class IndoorNavigator {
 
     this.searchInput.addEventListener('input', () => this.onSearchInput());
     this.searchInput.addEventListener('focus', () => {
-      if (this.searchInput.value.trim().length > 0) {
-        this.autocompleteList?.classList.add('open');
+      if (this.searchInput.value.trim().length > 0 && this.autocompleteList?.children.length > 0) {
+        this.autocompleteList.classList.add('open');
       }
     });
+    this.searchInput.addEventListener('keydown', (e) => this.onSearchKeydown(e, this.autocompleteList, this.searchInput));
 
     this.searchClearBtn?.addEventListener('click', () => {
       this.stopAutoWalk();
@@ -2600,7 +2649,7 @@ class IndoorNavigator {
 
     if (matches.length === 0) {
       this.autocompleteList.innerHTML = `
-        <div style="padding: 10px; color: var(--text-muted); font-size: 12px; text-align: center;">
+        <div style="padding: 14px; color: var(--muted); font-size: 13px; text-align: center;">
           No matching rooms found
         </div>
       `;
@@ -2608,30 +2657,28 @@ class IndoorNavigator {
       return;
     }
 
-    this.autocompleteList.innerHTML = matches.map(m => {
+    this.autocompleteList.innerHTML = matches.map((m, idx) => {
       let icon = 'fa-door-open';
-      let bg = 'rgba(37,99,235,0.2)';
-      let col = '#60a5fa';
+      let bg = '#E4EEE0';
+      let col = '#1B2540';
 
       if (m.type === 'lecture') {
         icon = 'fa-chalkboard-user';
-        bg = 'rgba(245,158,11,0.2)';
-        col = '#fbbf24';
+        bg = '#E3EAF6';
       } else if (m.type === 'washroom') {
         icon = 'fa-restroom';
-        bg = 'rgba(16,185,129,0.2)';
-        col = '#34d399';
+        bg = '#DCE3EE';
       }
 
       return `
-        <div class="autocomplete-item" data-id="${m.id}">
+        <div class="autocomplete-item${idx === 0 ? ' active' : ''}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}" data-id="${m.id}">
           <div class="ac-left">
             <div class="ac-icon" style="background:${bg}; color:${col};">
               <i class="fas ${icon}"></i>
             </div>
             <div class="ac-text">
-              <span class="ac-title">${m.label}</span>
-              <span class="ac-sub">${m.type.toUpperCase()} • Ground Floor</span>
+              <span class="ac-title">${this.escapeHtml(m.label)}</span>
+              <span class="ac-sub">${this.escapeHtml(m.type.toUpperCase())} · Ground Floor</span>
             </div>
           </div>
         </div>
@@ -2648,6 +2695,42 @@ class IndoorNavigator {
     });
 
     this.autocompleteList.classList.add('open');
+  }
+
+  onSearchKeydown(e, listEl, inputEl) {
+    if (!listEl || !listEl.classList.contains('open')) return;
+    const items = Array.from(listEl.querySelectorAll('.autocomplete-item'));
+    if (!items.length) {
+      if (e.key === 'Escape') { listEl.classList.remove('open'); inputEl?.blur(); }
+      return;
+    }
+    let idx = items.findIndex(el => el.classList.contains('active'));
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      idx = (idx + 1) % items.length;
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      idx = (idx - 1 + items.length) % items.length;
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = items[idx >= 0 ? idx : 0];
+      target?.click();
+      inputEl?.blur();
+      return;
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      listEl.classList.remove('open');
+      inputEl?.blur();
+      return;
+    } else {
+      return;
+    }
+    items.forEach((el, i) => {
+      const on = i === idx;
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) el.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   // ─── STEP 5: QR ENTRANCE & DEEP LINK HANDOFF ─────────────────
@@ -2758,6 +2841,7 @@ class IndoorNavigator {
     const syncToMobile = (q) => { if (mInput && mInput.value !== q) mInput.value = q; mClear?.classList.toggle('visible', !!q); };
     const syncToDesktop = (q) => { if (this.searchInput && this.searchInput.value !== q) { this.searchInput.value = q; this.searchInput.dispatchEvent(new Event('input',{bubbles:true})); } };
     mInput?.addEventListener('input', (e) => { mClear?.classList.toggle('visible', !!e.target.value); syncToDesktop(e.target.value); });
+    mInput?.addEventListener('keydown', (e) => this.onSearchKeydown(e, mList, mInput));
     mClear?.addEventListener('click', () => { if (mInput) mInput.value=''; mClear.classList.remove('visible'); syncToDesktop(''); this.searchClearBtn?.click(); });
     // mirror desktop results into mobile list
     if (this.autocompleteList && mList) {
