@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROB indoor - mobile reference</title>
+<!--
+STATIC DESIGN REFERENCE (mockup). Match the LOOK: colours, type, spacing, radii, layout, component styles. Do NOT copy the placeholder content (example distances, steps, simplified data). Use the app's real data and keep all existing logic. Mobile layout (390x844): top search bar, map, floor pill, bottom sheet. The real map must be pannable/zoomable; this is a still crop fitted to the route.
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.t{font-family:'DM Sans',sans-serif;text-anchor:middle}
+.ent{flex:1;height:48px;border:1px solid #D9D2C2;background:#fff;border-radius:10px;font:500 15px 'DM Sans',sans-serif;color:#1B2540;display:flex;align-items:center;justify-content:center;gap:8px}
+.ent b{width:22px;height:22px;border-radius:50%;border:1.500px solid #1B2540;display:grid;place-items:center;font-size:12px}
+</style>
+
+</head>
+<body>
+
+
+<div style="width:390px;height:844px;position:relative;background:#F4F1EA;color:#1B2540;font-family:'DM Sans',sans-serif;overflow:hidden">
+
+<div style="position:absolute;top:12px;left:12px;right:12px;z-index:3;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #D9D2C2;border-radius:14px;padding:0 4px 0 4px;height:56px;box-shadow:0 2px 10px rgba(27,37,64,.08)">
+<button aria-label="Back" style="width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2540" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<span style="flex:1;min-width:0;font:500 16px 'DM Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Dept of Language Office Room 7</span>
+<button aria-label="Clear search" style="width:48px;height:48px;border:0;background:transparent;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7186" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<svg viewBox="310 500 1040 1250" width="390" height="468" style="position:absolute;top:76px;left:0" role="img" aria-label="Ground floor plan of the Reynolds Okai Building (ROB) with the route from Main Entrance to Dept of Language Office Room 7">
+<rect x="343" y="595" width="1392" height="75" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="343" y="1452" width="1392" height="75" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="203" y="595" width="140" height="932" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="1735" y="595" width="180" height="932" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="723" y="670" width="89" height="782" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="193" y="1025" width="150" height="49" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="1805" y="997" width="72" height="50" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<rect x="960" y="1527" width="98" height="81" fill="#ECE6D8" stroke="#DCD4C2" stroke-width="3"/>
+<polyline points="203,165 333,165" fill="none" stroke="#A9AEC0" stroke-width="3"/><polyline points="203,165 203,1605" fill="none" stroke="#A9AEC0" stroke-width="3"/><polyline points="1751,105 1914,105 1914,595" fill="none" stroke="#A9AEC0" stroke-width="3"/>
+<rect x="117" y="139" width="12" height="586" rx="5" fill="#5C667F"/>
+<rect x="339" y="75" width="12" height="465" rx="5" fill="#5C667F"/>
+<rect x="729" y="295" width="12" height="285" rx="5" fill="#5C667F"/>
+<rect x="1733" y="85" width="12" height="455" rx="5" fill="#5C667F"/>
+<rect x="1955" y="97" width="12" height="455" rx="5" fill="#5C667F"/>
+<rect x="430" y="703" width="12" height="734" rx="5" fill="#5C667F"/>
+<rect x="696" y="768" width="12" height="612" rx="5" fill="#5C667F"/>
+<rect x="937" y="775" width="12" height="647" rx="5" fill="#5C667F"/>
+<rect x="1108" y="1138" width="12" height="284" rx="5" fill="#5C667F"/>
+<rect x="168" y="840" width="12" height="162" rx="5" fill="#5C667F"/>
+<rect x="168" y="1102" width="12" height="128" rx="5" fill="#5C667F"/>
+<rect x="91" y="1310" width="12" height="373" rx="5" fill="#5C667F"/>
+<rect x="338" y="1537" width="12" height="128" rx="5" fill="#5C667F"/>
+<rect x="1694" y="1523" width="12" height="128" rx="5" fill="#5C667F"/>
+<rect x="1896" y="724" width="12" height="211" rx="5" fill="#5C667F"/>
+<rect x="1896" y="1124" width="12" height="202" rx="5" fill="#5C667F"/>
+<rect x="1870" y="1470" width="12" height="298" rx="5" fill="#5C667F"/>
+<rect x="333" y="524" width="76" height="12" rx="5" fill="#5C667F"/>
+<rect x="111" y="706" width="116" height="12" rx="5" fill="#5C667F"/>
+<rect x="1675" y="522" width="76" height="12" rx="5" fill="#5C667F"/>
+<rect x="424" y="709" width="285" height="12" rx="5" fill="#5C667F"/>
+<rect x="162" y="834" width="78" height="12" rx="5" fill="#5C667F"/>
+<rect x="58" y="978" width="108" height="12" rx="5" fill="#5C667F"/>
+<rect x="58" y="1108" width="128" height="12" rx="5" fill="#5C667F"/>
+<rect x="98" y="1316" width="128" height="12" rx="5" fill="#5C667F"/>
+<rect x="1883" y="706" width="76" height="12" rx="5" fill="#5C667F"/>
+<rect x="1897" y="925" width="128" height="12" rx="5" fill="#5C667F"/>
+<rect x="1883" y="1106" width="153" height="12" rx="5" fill="#5C667F"/>
+<rect x="1857" y="1459" width="128" height="12" rx="5" fill="#5C667F"/>
+<rect x="86" y="1665" width="780" height="12" rx="5" fill="#5C667F"/>
+<rect x="1127" y="1665" width="611" height="12" rx="5" fill="#5C667F"/>
+<rect x="281" y="583" width="63" height="88" rx="4" fill="#FBE4E4" stroke="#E8B9B9" stroke-width="3"/>
+<text class="t" x="312.5" y="633.0" style="font-size:18px;fill:#9A6A6A" transform="rotate(-90 312.5 627.0)">Junction</text>
+<rect x="724" y="634" width="88" height="63" rx="4" fill="#FBE4E4" stroke="#E8B9B9" stroke-width="3"/>
+<text class="t" x="768.0" y="671.5" style="font-size:18px;fill:#9A6A6A">Junction</text>
+<rect x="724" y="1425" width="88" height="50" rx="4" fill="#FBE4E4" stroke="#E8B9B9" stroke-width="3"/>
+<text class="t" x="768.0" y="1456.0" style="font-size:18px;fill:#9A6A6A">Junction</text>
+<rect x="1727" y="595" width="102" height="75" rx="4" fill="#FBE4E4" stroke="#E8B9B9" stroke-width="3"/>
+<text class="t" x="1778.0" y="638.5" style="font-size:18px;fill:#9A6A6A">Junction</text>
+<rect x="195" y="1025" width="83" height="49" rx="4" fill="#FBE4E4" stroke="#E8B9B9" stroke-width="3"/>
+<text class="t" x="236.5" y="1055.5" style="font-size:18px;fill:#9A6A6A">Junction</text>
+<rect x="1806" y="997" width="70" height="50" rx="4" fill="#FBE4E4" stroke="#E8B9B9" stroke-width="3"/>
+<text class="t" x="1841.0" y="1028.0" style="font-size:18px;fill:#9A6A6A">Junction</text>
+<rect x="424" y="478" width="131" height="102" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="464" y="570" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="505" style="font-size:22px;fill:#3F465B"><tspan x="490" dy="0">Room 2</tspan><tspan x="490" dy="25">Entrance</tspan><tspan x="490" dy="25">1</tspan></text>
+<rect x="567" y="478" width="128" height="102" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="605" y="570" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="505" style="font-size:22px;fill:#3F465B"><tspan x="631" dy="0">Room 2</tspan><tspan x="631" dy="25">Entrance</tspan><tspan x="631" dy="25">2</tspan></text>
+<rect x="776" y="477" width="166" height="96" rx="6" fill="#F5B324" stroke="#1B2540" stroke-width="6"/>
+<rect x="833" y="563" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="504" style="font-size:19px;fill:#1B2540;font-weight:700"><tspan x="859" dy="0">Dept of</tspan><tspan x="859" dy="22">Language</tspan><tspan x="859" dy="22">Office Room 7</tspan></text>
+<rect x="971" y="464" width="167" height="110" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1028" y="564" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="507" style="font-size:26px;fill:#3F465B"><tspan x="1054" dy="0">Grooms</tspan><tspan x="1054" dy="30">Room</tspan></text>
+<rect x="1153" y="477" width="168" height="96" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1211" y="563" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="513" style="font-size:26px;fill:#3F465B"><tspan x="1237" dy="0">Liason</tspan><tspan x="1237" dy="30">Office</tspan></text>
+<rect x="1349" y="451" width="128" height="115" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1387" y="556" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="482" style="font-size:25px;fill:#3F465B"><tspan x="1413" dy="0">Room 1</tspan><tspan x="1413" dy="29">Entrance</tspan><tspan x="1413" dy="29">1</tspan></text>
+<rect x="1518" y="451" width="128" height="115" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1556" y="556" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="482" style="font-size:25px;fill:#3F465B"><tspan x="1582" dy="0">Room 1</tspan><tspan x="1582" dy="29">Entrance</tspan><tspan x="1582" dy="29">2</tspan></text>
+<rect x="143" y="250" width="90" height="102" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="223" y="275" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="296" style="font-size:20px;fill:#3F465B" transform="rotate(-90 182 301)"><tspan x="182" dy="0">WashRoom</tspan><tspan x="182" dy="23">3</tspan></text>
+<rect x="143" y="367" width="90" height="102" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="223" y="392" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="414" style="font-size:20px;fill:#3F465B" transform="rotate(-90 182 418)"><tspan x="182" dy="0">WashRoom</tspan><tspan x="182" dy="23">2</tspan></text>
+<rect x="143" y="485" width="90" height="102" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="223" y="510" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="532" style="font-size:20px;fill:#3F465B" transform="rotate(-90 182 536)"><tspan x="182" dy="0">WashRoom</tspan><tspan x="182" dy="23">1</tspan></text>
+<rect x="124" y="739" width="102" height="76" rx="6" fill="#EAE4F2" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="762" style="font-size:19px;fill:#3F465B"><tspan x="175" dy="0">Stairs</tspan><tspan x="175" dy="22">to First</tspan><tspan x="175" dy="22">Floor</tspan></text>
+<rect x="104" y="1239" width="128" height="62" rx="6" fill="#EAE4F2" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1266" style="font-size:18px;fill:#3F465B"><tspan x="168" dy="0">Stairs to</tspan><tspan x="168" dy="21">first floor</tspan></text>
+<rect x="117" y="1005" width="76" height="89" rx="6" fill="#FFF1C9" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1046" style="font-size:17px;fill:#3F465B" transform="rotate(-90 155 1050)"><tspan x="155" dy="0">ESA</tspan><tspan x="155" dy="20">Entrance</tspan></text>
+<rect x="339" y="719" width="76" height="113" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="329" y="750" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="771" style="font-size:21px;fill:#3F465B" transform="rotate(-90 383 776)"><tspan x="383" dy="0">Office</tspan><tspan x="383" dy="24">Rm 8</tspan></text>
+<rect x="339" y="848" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="329" y="880" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="901" style="font-size:21px;fill:#3F465B" transform="rotate(-90 383 906)"><tspan x="383" dy="0">Office</tspan><tspan x="383" dy="24">Rm 9</tspan></text>
+<rect x="339" y="978" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="329" y="1010" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1032" style="font-size:16px;fill:#3F465B" transform="rotate(-90 383 1036)"><tspan x="383" dy="0">FBE Account</tspan><tspan x="383" dy="18">Office 10</tspan></text>
+<rect x="339" y="1108" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="329" y="1140" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1161" style="font-size:21px;fill:#3F465B" transform="rotate(-90 383 1166)"><tspan x="383" dy="0">Office</tspan><tspan x="383" dy="24">Rm 11</tspan></text>
+<rect x="339" y="1252" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="329" y="1284" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1305" style="font-size:21px;fill:#3F465B" transform="rotate(-90 383 1310)"><tspan x="383" dy="0">Office</tspan><tspan x="383" dy="24">12</tspan></text>
+<rect x="111" y="1337" width="102" height="96" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="203" y="1359" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1381" style="font-size:18px;fill:#3F465B" transform="rotate(-90 156 1385)"><tspan x="156" dy="0">washroom</tspan><tspan x="156" dy="21">3</tspan></text>
+<rect x="111" y="1440" width="102" height="100" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="203" y="1464" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1486" style="font-size:19px;fill:#3F465B" transform="rotate(-90 156 1490)"><tspan x="156" dy="0">Washroom</tspan><tspan x="156" dy="22">2</tspan></text>
+<rect x="111" y="1543" width="102" height="90" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="203" y="1562" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1584" style="font-size:17px;fill:#3F465B" transform="rotate(-90 156 1588)"><tspan x="156" dy="0">washroom</tspan><tspan x="156" dy="20">1</tspan></text>
+<rect x="372" y="1517" width="102" height="102" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="397" y="1507" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1558" style="font-size:20px;fill:#3F465B"><tspan x="423" dy="0">Room 24</tspan><tspan x="423" dy="23">Entrance</tspan><tspan x="423" dy="23">2</tspan></text>
+<rect x="502" y="1517" width="102" height="102" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="527" y="1507" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1558" style="font-size:20px;fill:#3F465B"><tspan x="553" dy="0">Room 24</tspan><tspan x="553" dy="23">Entrance</tspan><tspan x="553" dy="23">1</tspan></text>
+<rect x="645" y="1517" width="128" height="95" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="683" y="1507" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1565" style="font-size:25px;fill:#3F465B"><tspan x="709" dy="0">Porter&#x27;s</tspan><tspan x="709" dy="29">Office</tspan></text>
+<rect x="1193" y="1517" width="128" height="95" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1231" y="1507" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1580" style="font-size:26px;fill:#3F465B"><tspan x="1257" dy="0">Office</tspan></text>
+<rect x="1362" y="1517" width="102" height="102" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1387" y="1507" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1558" style="font-size:20px;fill:#3F465B"><tspan x="1413" dy="0">Room 25</tspan><tspan x="1413" dy="23">Entrance</tspan><tspan x="1413" dy="23">2</tspan></text>
+<rect x="1493" y="1517" width="102" height="102" rx="6" fill="#E3EAF6" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1518" y="1507" width="52" height="20" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1558" style="font-size:20px;fill:#3F465B"><tspan x="1544" dy="0">Room 25</tspan><tspan x="1544" dy="23">Entrance</tspan><tspan x="1544" dy="23">1</tspan></text>
+<rect x="828" y="958" width="76" height="102" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="818" y="983" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1006" style="font-size:15px;fill:#3F465B" transform="rotate(-90 872 1009)"><tspan x="872" dy="0">ICT Office</tspan><tspan x="872" dy="17">Annex 15</tspan></text>
+<rect x="828" y="1088" width="76" height="102" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="818" y="1113" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1134" style="font-size:21px;fill:#3F465B" transform="rotate(-90 872 1139)"><tspan x="872" dy="0">Office</tspan><tspan x="872" dy="24">16</tspan></text>
+<rect x="971" y="1258" width="115" height="89" rx="6" fill="#DDF3F4" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1310" style="font-size:22px;fill:#3F465B"><tspan x="1028" dy="0">Elevator</tspan></text>
+<rect x="1141" y="1205" width="102" height="142" rx="6" fill="#EAE4F2" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1240" style="font-size:26px;fill:#3F465B"><tspan x="1192" dy="0">Stair</tspan><tspan x="1192" dy="30">to</tspan><tspan x="1192" dy="30">first</tspan><tspan x="1192" dy="30">floor</tspan></text>
+<rect x="1668" y="731" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1734" y="762" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="784" style="font-size:21px;fill:#3F465B" transform="rotate(-90 1700 788)"><tspan x="1700" dy="0">Office</tspan><tspan x="1700" dy="24">Rm 5</tspan></text>
+<rect x="1668" y="860" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1734" y="892" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="913" style="font-size:21px;fill:#3F465B" transform="rotate(-90 1700 918)"><tspan x="1700" dy="0">Office</tspan><tspan x="1700" dy="24">Rm 4</tspan></text>
+<rect x="1668" y="990" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1734" y="1022" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1036" style="font-size:14px;fill:#3F465B" transform="rotate(-90 1700 1048)"><tspan x="1700" dy="0">Dr. Essuman</tspan><tspan x="1700" dy="16">&amp; Ms. Rita</tspan><tspan x="1700" dy="16">Ndonibi Rm 3</tspan></text>
+<rect x="1655" y="1120" width="89" height="128" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1734" y="1158" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1159" style="font-size:13px;fill:#3F465B" transform="rotate(-90 1694 1184)"><tspan x="1694" dy="0">Resource</tspan><tspan x="1694" dy="15">Centre For</tspan><tspan x="1694" dy="15">Students With</tspan><tspan x="1694" dy="15">Special Needs</tspan><tspan x="1694" dy="15">Rm 2</tspan></text>
+<rect x="1668" y="1264" width="76" height="115" rx="6" fill="#E4EEE0" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1734" y="1296" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1317" style="font-size:21px;fill:#3F465B" transform="rotate(-90 1700 1322)"><tspan x="1700" dy="0">Office</tspan><tspan x="1700" dy="24">Rm 1</tspan></text>
+<rect x="1838" y="171" width="90" height="102" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1828" y="196" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="218" style="font-size:20px;fill:#3F465B" transform="rotate(-90 1889 222)"><tspan x="1889" dy="0">WashRoom</tspan><tspan x="1889" dy="23">3</tspan></text>
+<rect x="1838" y="288" width="90" height="102" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1828" y="313" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="334" style="font-size:20px;fill:#3F465B" transform="rotate(-90 1889 339)"><tspan x="1889" dy="0">WashRoom</tspan><tspan x="1889" dy="23">2</tspan></text>
+<rect x="1838" y="405" width="90" height="102" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1828" y="430" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="452" style="font-size:20px;fill:#3F465B" transform="rotate(-90 1889 456)"><tspan x="1889" dy="0">WashRoom</tspan><tspan x="1889" dy="23">1</tspan></text>
+<rect x="1883" y="595" width="128" height="75" rx="6" fill="#EAE4F2" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="628" style="font-size:18px;fill:#3F465B"><tspan x="1947" dy="0">Stairs to</tspan><tspan x="1947" dy="21">First Floor</tspan></text>
+<rect x="1877" y="978" width="76" height="89" rx="6" fill="#FFF1C9" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1019" style="font-size:17px;fill:#3F465B" transform="rotate(-90 1915 1022)"><tspan x="1915" dy="0">Library</tspan><tspan x="1915" dy="20">Entrance</tspan></text>
+<rect x="1838" y="1381" width="128" height="60" rx="6" fill="#EAE4F2" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1407" style="font-size:18px;fill:#3F465B"><tspan x="1902" dy="0">Stairs to</tspan><tspan x="1902" dy="21">first floor</tspan></text>
+<rect x="1897" y="1477" width="102" height="100" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1887" y="1501" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1523" style="font-size:19px;fill:#3F465B" transform="rotate(-90 1954 1527)"><tspan x="1954" dy="0">washroom</tspan><tspan x="1954" dy="22">3</tspan></text>
+<rect x="1897" y="1582" width="102" height="100" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1887" y="1606" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1628" style="font-size:19px;fill:#3F465B" transform="rotate(-90 1954 1632)"><tspan x="1954" dy="0">Washroom</tspan><tspan x="1954" dy="22">2</tspan></text>
+<rect x="1897" y="1687" width="102" height="112" rx="6" fill="#DCE3EE" stroke="#CFC8B7" stroke-width="3"/>
+<rect x="1887" y="1717" width="20" height="52" rx="6" fill="#F5B324" stroke="#B88609" stroke-width="2.500"/>
+<text class="t" y="1738" style="font-size:22px;fill:#3F465B" transform="rotate(-90 1954 1743)"><tspan x="1954" dy="0">washroom</tspan><tspan x="1954" dy="25">1</tspan></text>
+<rect x="945" y="1608" width="128" height="68" rx="6" fill="#FFF1C9" stroke="#CFC8B7" stroke-width="3"/>
+<text class="t" y="1636" style="font-size:25px;fill:#3F465B"><tspan x="1009" dy="0">Main</tspan><tspan x="1009" dy="29">Entrance</tspan></text>
+<text class="t" x="1094" y="641" style="font-size:24px;font-weight:600;fill:#4A5169">NORTH Corridor</text>
+<text class="t" x="1048" y="1498" style="font-size:24px;font-weight:600;fill:#4A5169">South Corridor</text>
+<text class="t" x="273" y="885" style="font-size:24px;font-weight:600;fill:#4A5169" transform="rotate(-90 273 885)">West Corridor</text>
+<text class="t" x="1822" y="825" style="font-size:24px;font-weight:600;fill:#4A5169" transform="rotate(-90 1822 825)">West Corridor</text>
+<text class="t" x="768" y="1067" style="font-size:22px;font-weight:600;fill:#4A5169" transform="rotate(-90 768 1067)">MIDDLE Corridor facing Entrance</text>
+<text class="t" x="697" y="636" style="font-size:20px;font-weight:600;fill:#C3C7D3">Corridor</text>
+<path d="M1009 1585V1490H768V632H859V575" fill="none" stroke="#1B2540" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="M1009 1585V1490H768V632H859V575" fill="none" stroke="#F5B324" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="859" cy="575" r="18" fill="#F5B324" stroke="#1B2540" stroke-width="8"/>
+<circle cx="1009" cy="1585" r="30" fill="#1B2540" stroke="#fff" stroke-width="8"/><text x="1009" y="1597" text-anchor="middle" style="font:700 36px DM Sans,sans-serif;fill:#fff">1</text>
+</svg>
+
+<button aria-label="Floor: ground floor. Change floor" style="position:absolute;right:12px;top:80px;z-index:2;height:44px;padding:0 14px;display:flex;align-items:center;gap:6px;border:1px solid #D9D2C2;border-radius:12px;background:#fff;color:#1B2540;font:700 15px 'DM Sans',sans-serif">GF<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B7186" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+
+<section style="position:absolute;left:0;right:0;bottom:0;height:304px;background:#FBF9F4;border-top:1px solid #DDD6C6;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(27,37,64,.10);padding:10px 20px 24px;box-sizing:border-box;z-index:4;display:flex;flex-direction:column">
+<div style="width:40px;height:4px;border-radius:2px;background:#CFC8B7;margin:0 auto 14px"></div>
+<h1 style="margin:0;font:700 20px/1.2 'DM Sans',sans-serif;letter-spacing:-.01em">Dept of Language Office Room 7</h1>
+<div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between">
+<div style="font-size:14px;color:#6B7186"><span style="font:500 15px 'DM Mono',monospace;color:#1B2540">38 m</span> · 35 s walk · Ground floor</div>
+<button style="height:44px;padding:0 4px 0 12px;display:flex;align-items:center;gap:4px;border:0;background:transparent;color:#2F54B8;font:600 14px 'DM Sans',sans-serif">Steps<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F54B8" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+</div>
+
+<div style="margin-top:6px;font:500 11px 'DM Mono',monospace;letter-spacing:.04em;color:#6B7186;text-transform:uppercase">Starting from</div>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="ent" style="border-color:#1B2540;box-shadow:inset 0 0 0 1px #1B2540;background:#FFF4D6"><b style="background:#1B2540;color:#fff">1</b>Main</button>
+<button class="ent"><b>2</b>ESA</button>
+<button class="ent"><b>3</b>Library</button>
+</div>
+
+<button style="margin-top:auto;height:56px;border:0;border-radius:14px;background:#F5B324;color:#1B2540;font:700 17px 'DM Sans',sans-serif;width:100%">Start live walk</button>
+</section>
+</div>
+
+</body>
+</html>
