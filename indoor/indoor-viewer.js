@@ -1066,7 +1066,7 @@ class IndoorNavigator {
   layoutRoomLabel(text, boxW, boxH, rotated, isDest = false, opts = {}) {
     const charFactor = opts.charFactor || 0.56;
     const runW = (rotated ? boxH : boxW) - 4;    // length available for a line
-    const stackH = (rotated ? boxW : boxH) - (isDest ? 0 : 4);  // total height for all lines
+    const stackH = (rotated ? boxW : boxH) - (isDest ? 6 : 4);  // total height for all lines
     // Break opportunities: spaces, and after a hyphen (never inside a word).
     const pieces = [];
     String(text).split(/\s+/).filter(Boolean).forEach(w => {
@@ -1738,8 +1738,8 @@ class IndoorNavigator {
 
     let padL, padR, padT, padB;
     if (wide) {
-      padL = 12;   // panel is flex sibling; viewport already excludes it
-      padR = 52;   // bottom-right control stack
+      padL = 16;   // panel is flex sibling; viewport already excludes it
+      padR = 84;   // reserve room for bottom-right floor/zoom stack & Library pin
       padT = 16;   // plan already starts below the search + tabs chrome
       padB = 28;
     } else {
@@ -1763,7 +1763,7 @@ class IndoorNavigator {
       const pb = this.plan.bounds;
       const wholeFit = Math.min(availW / pb.w, availH / pb.h);
       // Desktop keeps the printed sheet in view; phones zoom to the route.
-      scale = Math.min(scale, wholeFit * (wide ? 1.14 : 3.0));
+      scale = Math.min(scale, wholeFit * (wide ? 1.02 : 3.0));
     }
     scale = Math.max(this.minScale, scale);
 
