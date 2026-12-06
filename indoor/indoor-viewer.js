@@ -37,7 +37,7 @@ class IndoorNavigator {
 
     // Viewport Transform State (Pan & Zoom)
     this.scale = 1;
-    this.minScale = 0.2;
+    this.minScale = 0.1;
     this.maxScale = 3.5;
     this.translateX = 0;
     this.translateY = 0;
@@ -220,9 +220,17 @@ class IndoorNavigator {
       beaconColor = '#3b82f6';
     }
 
+    const isExt = !!(this.plan && this.plan.externalSvg);
+    const dotR = isExt ? 14 : 7.5;
+    const dotStroke = isExt ? 4 : 2;
+    const ptsSvg = [];
+
     matches.forEach(item => {
+      const geo = this.roomRects && this.roomRects[item.id];
+      const pt = geo ? { x: geo.cx, y: geo.cy } : this.dataToSvg(item);
+      ptsSvg.push(pt);
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      g.setAttribute('transform', `translate(${item.x}, ${item.y})`);
+      g.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
       g.setAttribute('class', 'category-beacon-group');
       g.setAttribute('cursor', 'pointer');
 
@@ -235,10 +243,10 @@ class IndoorNavigator {
 
       // Core dot
       const coreDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      coreDot.setAttribute('r', '7.5');
+      coreDot.setAttribute('r', String(dotR));
       coreDot.setAttribute('fill', beaconColor);
       coreDot.setAttribute('stroke', '#ffffff');
-      coreDot.setAttribute('stroke-width', '2');
+      coreDot.setAttribute('stroke-width', String(dotStroke));
       coreDot.setAttribute('class', 'category-badge-marker');
       g.appendChild(coreDot);
 
@@ -258,10 +266,10 @@ class IndoorNavigator {
       this.layers.category.appendChild(g);
     });
 
-    if (matches.length > 0) {
-      const avgX = matches.reduce((sum, m) => sum + m.x, 0) / matches.length;
-      const avgY = matches.reduce((sum, m) => sum + m.y, 0) / matches.length;
-      this.flyToPoint(avgX, avgY, 1.25);
+    if (ptsSvg.length > 0) {
+      const avgX = ptsSvg.reduce((sum, m) => sum + m.x, 0) / ptsSvg.length;
+      const avgY = ptsSvg.reduce((sum, m) => sum + m.y, 0) / ptsSvg.length;
+      this.flyToPoint(avgX, avgY, isExt ? 0.65 : 1.25);
     }
   }
 
@@ -336,8 +344,10 @@ class IndoorNavigator {
 
       // Smoothly focus camera on starting position
       const coords = this.getNodeCoords(this.originNodeId);
-      const navScale = window.innerWidth <= 640 ? 1.05 : 1.35;
-      this.flyToPoint(coords.x, coords.y, navScale);
+      const extNav = !!(this.plan && this.plan.externalSvg);
+      const navPt = extNav ? this.dataToSvg(coords) : coords;
+      const navScale = extNav ? 0.62 : (window.innerWidth <= 640 ? 1.05 : 1.35);
+      this.flyToPoint(navPt.x, navPt.y, navScale);
 
       // Voice & Haptic cue on navigation start
       const firstManeuver = this.activeManeuvers?.[0];
@@ -446,17 +456,28 @@ class IndoorNavigator {
   }
 
   async loadFloorData() {
+    let floorFile = 'rob_ground';
     try {
       const urlParams = new URLSearchParams(window.location.search);
-      const floorFile = urlParams.get('floor') || 'rob_ground';
+      floorFile = urlParams.get('floor') || 'rob_ground';
       const response = await fetch(`indoor/floors/${floorFile}.json?v=1.2.1`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       this.floorData = await response.json();
     } catch (err) {
       console.warn('Fallback loading rob_ground.json...', err);
+      floorFile = 'rob_ground';
       const response = await fetch(`floors/rob_ground.json?v=1.2.1`);
       this.floorData = await response.json();
     }
+    this.floorId = floorFile;
+
+    // Floor-agnostic SVG loader: load indoor/floors/<floorId>.svg if present
+    this.floorSvgText = null;
+    try {
+      let svgRes = await fetch(`indoor/floors/${this.floorId}.svg?v=1.2.1`);
+      if (!svgRes.ok) svgRes = await fetch(`floors/${this.floorId}.svg?v=1.2.1`);
+      if (svgRes.ok) this.floorSvgText = await svgRes.text();
+    } catch (e) {}
 
     const w = this.floorData._meta.imageWidth || 1040;
     const h = this.floorData._meta.imageHeight || 870;
@@ -510,15 +531,285 @@ class IndoorNavigator {
   }
 
   renderFloor() {
-    // Vector printed plan. The raster floor plan PNG (rob_ground_plan.png) is no
-    // longer drawn: it had "Wall / Door / Junction" labels and pink junction boxes
-    // baked into the image, which the printed-plan design removes. All geometry
-    // below is derived from rob_ground.json (data untouched).
+    if (this.floorSvgText && this.mountExternalSvg(this.floorSvgText)) {
+      this.bindExternalSvgFloor();
+      this.renderEntrancePins();
+      this.renderFloorSwitcher();
+      return;
+    }
     this.computePlanGeometry();
     this.renderPlanBase();
     this.renderRoomShapes();
     this.renderEntrancePins();
     this.renderFloorSwitcher();
+  }
+
+  mountExternalSvg(svgText) {
+    try {
+      const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+      const srcSvg = doc.documentElement;
+      if (!srcSvg || srcSvg.nodeName !== 'svg') return false;
+
+      const vbAttr = srcSvg.getAttribute('viewBox') || '0 0 1990 1750';
+      const vbParts = vbAttr.trim().split(/[\s,]+/).map(Number);
+      const vbX = vbParts[0] || 0;
+      const vbY = vbParts[1] || 0;
+      const vbW = vbParts[2] || 1990;
+      const vbH = vbParts[3] || 1750;
+
+      this.svgContainer.style.width = `${vbW}px`;
+      this.svgContainer.style.height = `${vbH}px`;
+      this.svgEl.setAttribute('width', `${vbW}`);
+      this.svgEl.setAttribute('height', `${vbH}`);
+      this.svgEl.setAttribute('viewBox', `${vbX} ${vbY} ${vbW} ${vbH}`);
+
+      const defs = this.svgEl.querySelector('defs');
+      this.svgEl.innerHTML = '';
+      if (defs) this.svgEl.appendChild(defs);
+
+      const ns = 'http://www.w3.org/2000/svg';
+      const importNode = (node) => document.importNode(node, true);
+
+      // Append children in visual order, ensuring #route sits BEFORE #rooms
+      // so the route draws above corridor fills and under door tabs/labels.
+      let routeEl = null;
+      let pinsEl = null;
+      const children = Array.from(srcSvg.children);
+      children.forEach(ch => {
+        if (ch.tagName === 'metadata') return;
+        const imported = importNode(ch);
+        if (imported.id === 'route') {
+          // A route group may already have been created+appended before #rooms;
+          // keep that one mounted and adopt any children from the imported group.
+          if (!routeEl) routeEl = imported;
+          else Array.from(imported.childNodes).forEach(n => routeEl.appendChild(n));
+          return;
+        }
+        if (imported.id === 'pins') { pinsEl = imported; return; }
+        if (imported.id === 'rooms') {
+          if (!routeEl) {
+            routeEl = document.createElementNS(ns, 'g');
+            routeEl.setAttribute('id', 'route');
+          }
+          this.svgEl.appendChild(routeEl);
+        }
+        this.svgEl.appendChild(imported);
+      });
+
+      if (!routeEl) {
+        routeEl = document.createElementNS(ns, 'g');
+        routeEl.setAttribute('id', 'route');
+        this.svgEl.appendChild(routeEl);
+      }
+      if (!pinsEl) {
+        pinsEl = document.createElementNS(ns, 'g');
+        pinsEl.setAttribute('id', 'pins');
+      }
+
+      const catEl = document.createElementNS(ns, 'g');
+      catEl.setAttribute('id', 'layer-category');
+      const userEl = document.createElementNS(ns, 'g');
+      userEl.setAttribute('id', 'layer-user');
+      const overlayEl = document.createElementNS(ns, 'g');
+      overlayEl.setAttribute('id', 'layer-overlay');
+
+      this.svgEl.appendChild(catEl);
+      this.svgEl.appendChild(pinsEl);
+      this.svgEl.appendChild(userEl);
+      this.svgEl.appendChild(overlayEl);
+
+      this.layers.base = this.svgEl;
+      this.layers.corridors = this.svgEl.querySelector('#corridors') || this.svgEl;
+      this.layers.route = routeEl;
+      this.layers.rooms = this.svgEl.querySelector('#rooms') || this.svgEl;
+      this.layers.category = catEl;
+      this.layers.entrances = pinsEl;
+      this.layers.user = userEl;
+      this.layers.overlay = overlayEl;
+
+      this._extViewBox = { x: vbX, y: vbY, w: vbW, h: vbH };
+      return true;
+    } catch (e) {
+      console.warn('Failed to mount external SVG:', e);
+      return false;
+    }
+  }
+
+  bindExternalSvgFloor() {
+    const vb = this._extViewBox || { x: 40, y: 60, w: 1990, h: 1750 };
+
+    // 1. Read corridor centre lines directly from data-corridor attributes
+    const corridors = {};
+    this.svgEl.querySelectorAll('#corridors [data-corridor]').forEach(el => {
+      const id = el.getAttribute('data-corridor');
+      const x = parseFloat(el.getAttribute('x'));
+      const y = parseFloat(el.getAttribute('y'));
+      const w = parseFloat(el.getAttribute('width'));
+      const h = parseFloat(el.getAttribute('height'));
+      const cx = parseFloat(el.getAttribute('data-centre-x'));
+      const cy = parseFloat(el.getAttribute('data-centre-y'));
+      const horiz = w > h;
+      corridors[id] = horiz
+        ? { id, axis: 'h', y: cy, x1: x, x2: x + w, w: h }
+        : { id, axis: 'v', x: cx, y1: y, y2: y + h, w: w };
+    });
+
+    // 2. Collect all SVG room elements and strip any hardcoded highlight/fade
+    const svgRooms = Array.from(this.svgEl.querySelectorAll('#rooms .room')).map(el => {
+      el.classList.remove('is-destination', 'faded');
+      const name = el.getAttribute('data-name') || '';
+      const svgId = el.getAttribute('data-id') || '';
+      const cx = parseFloat(el.getAttribute('data-cx'));
+      const cy = parseFloat(el.getAttribute('data-cy'));
+      const bodyEl = el.querySelector('rect.body');
+      const doorEl = el.querySelector('rect.door');
+      const rect = bodyEl ? {
+        x: parseFloat(bodyEl.getAttribute('x')),
+        y: parseFloat(bodyEl.getAttribute('y')),
+        w: parseFloat(bodyEl.getAttribute('width')),
+        h: parseFloat(bodyEl.getAttribute('height'))
+      } : { x: cx - 30, y: cy - 30, w: 60, h: 60 };
+      const door = doorEl ? {
+        x: parseFloat(doorEl.getAttribute('x')) + parseFloat(doorEl.getAttribute('width')) / 2,
+        y: parseFloat(doorEl.getAttribute('y')) + parseFloat(doorEl.getAttribute('height')) / 2,
+        w: parseFloat(doorEl.getAttribute('width')),
+        h: parseFloat(doorEl.getAttribute('height'))
+      } : null;
+      return { el, name, svgId, cx, cy, rect, door };
+    });
+
+    // 3. Solve linear coordinate alignment from 3 known anchor rooms
+    const dataAll = [...(this.floorData.entrances || []), ...(this.floorData.rooms || [])];
+    const svgByName = new Map();
+    svgRooms.forEach(sr => {
+      const k = sr.name.trim().toLowerCase();
+      if (!svgByName.has(k)) svgByName.set(k, []);
+      svgByName.get(k).push(sr);
+    });
+
+    const preferredAnchors = ['Main Entrance', 'Dept of Language Office Room 7', 'Library Entrance'];
+    let anchors = preferredAnchors
+      .map(label => {
+        const d = dataAll.find(item => item.label === label);
+        const list = svgByName.get(label.toLowerCase()) || [];
+        return (d && list.length === 1) ? { d, sr: list[0] } : null;
+      })
+      .filter(Boolean);
+
+    if (anchors.length < 3) {
+      anchors = [];
+      dataAll.forEach(d => {
+        const list = svgByName.get(String(d.label || '').trim().toLowerCase()) || [];
+        if (list.length === 1) anchors.push({ d, sr: list[0] });
+      });
+    }
+
+    const fit1D = (pairs) => {
+      const n = pairs.length;
+      if (n < 2) return { s: 1, o: 0 };
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      pairs.forEach(([x, y]) => { sx += x; sy += y; sxx += x * x; sxy += x * y; });
+      const denom = n * sxx - sx * sx;
+      if (Math.abs(denom) < 1e-6) return { s: 1, o: 0 };
+      const s = (n * sxy - sx * sy) / denom;
+      const o = (sy - s * sx) / n;
+      return { s, o };
+    };
+
+    const fx = fit1D(anchors.map(a => [a.d.x, a.sr.cx]));
+    const fy = fit1D(anchors.map(a => [a.d.y, a.sr.cy]));
+    this.svgTransform = { sx: fx.s, ox: fx.o, sy: fy.s, oy: fy.o };
+    this.alignmentReport = anchors.map(a => {
+      const px = fx.s * a.d.x + fx.o;
+      const py = fy.s * a.d.y + fy.o;
+      return { label: a.d.label, errorPx: Math.hypot(px - a.sr.cx, py - a.sr.cy) };
+    });
+
+    // 4. Match every data item to an SVG room (exact unique data-name first, then aligned position)
+    const usedSvg = new Set();
+    const rects = {};
+    this.svgRoomByDataId = {};
+    this.unmatchedDataItems = [];
+    this.differingRoomNames = [];
+
+    dataAll.forEach(d => {
+      const list = svgByName.get(String(d.label || '').trim().toLowerCase()) || [];
+      if (list.length === 1 && !usedSvg.has(list[0])) {
+        usedSvg.add(list[0]);
+        this.svgRoomByDataId[d.id] = list[0].el;
+        rects[d.id] = {
+          room: d, rect: list[0].rect, door: list[0].door || { x: list[0].cx, y: list[0].cy },
+          cx: list[0].cx, cy: list[0].cy, el: list[0].el
+        };
+      }
+    });
+
+    dataAll.forEach(d => {
+      if (this.svgRoomByDataId[d.id]) return;
+      const px = fx.s * d.x + fx.o;
+      const py = fy.s * d.y + fy.o;
+      let best = null, bestDist = Infinity;
+      svgRooms.forEach(sr => {
+        if (usedSvg.has(sr)) return;
+        const dist = Math.hypot(px - sr.cx, py - sr.cy);
+        if (dist < bestDist) { bestDist = dist; best = sr; }
+      });
+      if (best && bestDist < 200) {
+        usedSvg.add(best);
+        this.svgRoomByDataId[d.id] = best.el;
+        rects[d.id] = {
+          room: d, rect: best.rect, door: best.door || { x: best.cx, y: best.cy },
+          cx: best.cx, cy: best.cy, el: best.el
+        };
+        if (best.name !== d.label) {
+          this.differingRoomNames.push({ dataId: d.id, dataLabel: d.label, svgName: best.name });
+        }
+      } else {
+        this.unmatchedDataItems.push({ id: d.id, label: d.label });
+      }
+    });
+
+    this.unmatchedSvgRooms = svgRooms
+      .filter(sr => !usedSvg.has(sr))
+      .map(sr => ({ svgId: sr.svgId, name: sr.name }));
+
+    // 5. Bind click & keyboard interactions on matched rooms
+    Object.entries(rects).forEach(([dataId, geo]) => {
+      const el = geo.el;
+      if (!el) return;
+      el.setAttribute('data-room-id', dataId);
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', geo.room.label);
+      const isEntrance = !!this.entranceMap[dataId];
+      const activate = () => {
+        if (isEntrance) this.setOrigin(dataId, true);
+        else this.inspectRoom(dataId);
+      };
+      el.addEventListener('click', (e) => { e.stopPropagation(); activate(); });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.stopPropagation();
+          activate();
+        }
+      });
+    });
+
+    this.roomRects = rects;
+    this.plan = {
+      W: vb.w, H: vb.h,
+      bounds: { x: vb.x, y: vb.y, w: vb.w, h: vb.h },
+      corridors,
+      externalSvg: true,
+      center: { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 }
+    };
+  }
+
+  dataToSvg(pt) {
+    if (!this.svgTransform) return { x: pt.x, y: pt.y };
+    const { sx, ox, sy, oy } = this.svgTransform;
+    return { x: sx * pt.x + ox, y: sy * pt.y + oy };
   }
 
   // ─── PRINTED-PLAN GEOMETRY (derived from floor data; UI layer only) ──
@@ -1184,6 +1475,20 @@ class IndoorNavigator {
     });
   }
 
+  getEntrancePinPoint(ent) {
+    const geo = this.roomRects && this.roomRects[ent.id];
+    if (this.plan && this.plan.externalSvg && geo && geo.rect) {
+      const r = geo.rect;
+      const C = this.plan.corridors || {};
+      // Place pin on the outer/access edge of the entrance box
+      if (C.south && geo.cy > C.south.y) return { x: geo.cx, y: r.y - 23 };
+      if (C.west && geo.cx < C.west.x) return { x: r.x - 35, y: geo.cy };
+      if (C.east && geo.cx > C.east.x) return { x: r.x + r.w + 35, y: geo.cy };
+      return { x: geo.cx, y: geo.cy };
+    }
+    return { x: ent.x, y: ent.y };
+  }
+
   renderEntrancePins() {
     this.layers.entrances.innerHTML = '';
     const ns = 'http://www.w3.org/2000/svg';
@@ -1193,6 +1498,41 @@ class IndoorNavigator {
       (parent || this.layers.entrances).appendChild(n);
       return n;
     };
+
+    if (this.plan && this.plan.externalSvg) {
+      const W = this.plan.W || 1990;
+      const r = +(0.015 * W).toFixed(1);
+      (this.floorData.entrances || []).forEach((ent, idx) => {
+        const num = this.entranceOrder[ent.id] || (idx + 1);
+        const isOrigin = ent.id === this.originNodeId;
+        const pt = this.getEntrancePinPoint(ent);
+        const g = el('g', {
+          class: `entrance-node${isOrigin ? ' is-origin' : ''}`,
+          role: 'button', tabindex: '0',
+          'aria-label': `Start at ${ent.label}`
+        });
+        el('circle', {
+          cx: pt.x, cy: pt.y, r,
+          fill: isOrigin ? '#1B2540' : '#FFFFFF',
+          stroke: isOrigin ? '#FFFFFF' : '#1B2540',
+          'stroke-width': isOrigin ? '8' : '6',
+          class: `entrance-num-circle${isOrigin ? ' is-origin' : ''}`
+        }, g);
+        const nt = el('text', {
+          x: pt.x, y: pt.y + 12,
+          'text-anchor': 'middle',
+          style: `font:700 36px 'DM Sans',sans-serif;fill:${isOrigin ? '#FFFFFF' : '#1B2540'};pointer-events:none`
+        }, g);
+        nt.textContent = String(num);
+        const activate = () => this.setOrigin(ent.id, true);
+        g.addEventListener('click', (e) => { e.stopPropagation(); activate(); });
+        g.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+        });
+      });
+      return;
+    }
+
     const plan = this.entrancePlan || [];
 
     (this.floorData.entrances || []).forEach((ent, idx) => {
@@ -1366,7 +1706,8 @@ class IndoorNavigator {
   setUserPosition(x, y, heading = null) {
     this.userPosition = { x, y };
     if (this.userMarkerEl) {
-      this.userMarkerEl.setAttribute('transform', `translate(${x}, ${y})`);
+      const pt = (this.plan && this.plan.externalSvg) ? this.dataToSvg({ x, y }) : { x, y };
+      this.userMarkerEl.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
     }
     if (heading !== null && !this.deviceOrientationActive) {
       this.updateHeadingCone(heading);
@@ -1487,8 +1828,9 @@ class IndoorNavigator {
 
     const coords = this.getNodeCoords(nodeId);
     this.setUserPosition(coords.x, coords.y, 0);
-    if (!this.destinationId && !this.isPointVisible(coords.x, coords.y)) {
-      this.flyToPoint(coords.x, coords.y, Math.max(this.scale, 0.8));
+    const dispCoords = (this.plan && this.plan.externalSvg) ? this.dataToSvg(coords) : coords;
+    if (!this.destinationId && !this.isPointVisible(dispCoords.x, dispCoords.y)) {
+      this.flyToPoint(dispCoords.x, dispCoords.y, Math.max(this.scale, (this.plan && this.plan.externalSvg) ? 0.4 : 0.8));
     }
 
     // Update bottom sheet button state if open
@@ -1536,7 +1878,9 @@ class IndoorNavigator {
       if (this.activeRoute) {
         this.fitToRoute(true);
       } else {
-        this.flyToPoint(room.x, room.y, 1.25);
+        const extDest = !!(this.plan && this.plan.externalSvg);
+        const rp = extDest ? this.dataToSvg(room) : room;
+        this.flyToPoint(rp.x, rp.y, extDest ? 0.62 : 1.25);
       }
     }
   }
@@ -1544,6 +1888,9 @@ class IndoorNavigator {
   getDoorTabCenter(roomId) {
     const geo = this.roomRects && this.roomRects[roomId];
     if (!geo || !geo.door) return null;
+    if (this.plan && this.plan.externalSvg) {
+      return { x: geo.door.x, y: geo.door.y };
+    }
     const nudge = {
       north: [0, 4], south: [0, -4],
       west: [-4, 0], east: [4, 0], mid: [-4, 0],
@@ -1555,7 +1902,10 @@ class IndoorNavigator {
   nearestCorridorProjection(pt, preferredAxis = null) {
     const C = this.plan && this.plan.corridors;
     if (!C) return { x: pt.x, y: pt.y, corr: null };
-    const list = Object.values(C).filter(c => !preferredAxis || c.axis === preferredAxis);
+    const list = Object.values(C).filter(c => {
+      if (c.id && c.id.endsWith('-link')) return false;
+      return !preferredAxis || c.axis === preferredAxis;
+    });
     let best = null;
     let bestD = Infinity;
     let bestProj = { x: pt.x, y: pt.y };
@@ -1581,7 +1931,6 @@ class IndoorNavigator {
   snapNodeToCorridorCenter(node) {
     const C = this.plan && this.plan.corridors;
     if (!C) return { x: node.x, y: node.y };
-    // Match against the raw graph corridor coordinates in floorData.corridors
     const rawCorrs = (this.floorData && this.floorData.corridors) || [];
     let hKey = null;
     let vKey = null;
@@ -1595,20 +1944,22 @@ class IndoorNavigator {
       if (rc.axis === 'vertical' && Math.abs(node.x - rc.x) <= tol && node.y >= rc.y1 - tol && node.y <= rc.y2 + tol) {
         if (rc.id.includes('west')) vKey = 'west';
         else if (rc.id.includes('east')) vKey = 'east';
-        else if (rc.id.includes('mid')) vKey = 'mid';
+        else if (rc.id.includes('mid')) vKey = C.middle ? 'middle' : 'mid';
       }
     });
+
+    const svgPt = (this.plan && this.plan.externalSvg) ? this.dataToSvg(node) : node;
 
     if (hKey && vKey && C[hKey] && C[vKey]) {
       return { x: C[vKey].x, y: C[hKey].y };
     }
     if (hKey && C[hKey]) {
-      return { x: Math.max(C[hKey].x1, Math.min(C[hKey].x2, node.x)), y: C[hKey].y };
+      return { x: Math.max(C[hKey].x1, Math.min(C[hKey].x2, svgPt.x)), y: C[hKey].y };
     }
     if (vKey && C[vKey]) {
-      return { x: C[vKey].x, y: Math.max(C[vKey].y1, Math.min(C[vKey].y2, node.y)) };
+      return { x: C[vKey].x, y: Math.max(C[vKey].y1, Math.min(C[vKey].y2, svgPt.y)) };
     }
-    const proj = this.nearestCorridorProjection(node);
+    const proj = this.nearestCorridorProjection(svgPt);
     return { x: proj.x, y: proj.y };
   }
 
@@ -1616,24 +1967,32 @@ class IndoorNavigator {
     if (!path || path.length < 2) return [];
     const startId = path[0];
     const destId = path[path.length - 1];
+    const isExt = !!(this.plan && this.plan.externalSvg);
 
     const startNode = this.nodeMap[startId] || this.roomMap[startId] || this.entranceMap[startId];
     const destNode = this.roomMap[destId] || this.nodeMap[destId];
     if (!startNode || !destNode) return [];
 
-    const startPt = this.roomMap[startId]
-      ? (this.getDoorTabCenter(startId) || { x: startNode.x, y: startNode.y })
-      : { x: startNode.x, y: startNode.y };
+    let startPt;
+    if (this.roomMap[startId]) {
+      startPt = this.getDoorTabCenter(startId) || this.dataToSvg(startNode);
+    } else if (isExt && this.entranceMap[startId]) {
+      startPt = this.getEntrancePinPoint(this.entranceMap[startId]);
+    } else {
+      startPt = isExt ? this.dataToSvg(startNode) : { x: startNode.x, y: startNode.y };
+    }
+
     const destPt = this.roomMap[destId]
-      ? (this.getDoorTabCenter(destId) || { x: destNode.x, y: destNode.y })
-      : { x: destNode.x, y: destNode.y };
+      ? (this.getDoorTabCenter(destId) || this.dataToSvg(destNode))
+      : (isExt ? this.dataToSvg(destNode) : { x: destNode.x, y: destNode.y });
 
     // Snap intermediate nodes onto corridor centerlines; drop any intermediate room doors
     const midPts = [];
     for (let i = 1; i < path.length - 1; i++) {
       const id = path[i];
       if (this.roomMap[id]) {
-        const proj = this.nearestCorridorProjection(this.roomMap[id]);
+        const rPt = isExt ? this.dataToSvg(this.roomMap[id]) : this.roomMap[id];
+        const proj = this.nearestCorridorProjection(rPt);
         midPts.push({ x: proj.x, y: proj.y });
         continue;
       }
@@ -1794,6 +2153,15 @@ class IndoorNavigator {
   // ─── ROUTE ROOM STATES (destination highlight + off-route dim) ──
 
   applyRouteRoomStates(path, destId) {
+    if (this.plan && this.plan.externalSvg) {
+      this.layers.rooms.querySelectorAll('.room').forEach(el => {
+        const id = el.getAttribute('data-room-id');
+        const isDest = id === destId;
+        el.classList.toggle('is-destination', isDest);
+        el.classList.toggle('faded', !isDest);
+      });
+      return;
+    }
     const onRoute = new Set([destId]);
     (path || []).forEach(id => {
       if (this.roomMap && this.roomMap[id]) onRoute.add(id);
@@ -1845,6 +2213,12 @@ class IndoorNavigator {
   }
 
   clearRouteRoomStates() {
+    if (this.plan && this.plan.externalSvg) {
+      this.layers.rooms.querySelectorAll('.room').forEach(el => {
+        el.classList.remove('is-destination', 'faded');
+      });
+      return;
+    }
     this.layers.rooms.classList.remove('has-route');
     this.layers.rooms.querySelectorAll('.room-node').forEach(g => {
       if (g.classList.contains('is-dest')) this.relayoutRoomLabel(g, false);
@@ -1858,7 +2232,8 @@ class IndoorNavigator {
     if (!this.activeRoute || !this.activeRoute.path || !this.viewportEl) return;
     const pts = this.activeRoute.path
       .map(id => this.nodeMap[id] || this.roomMap[id])
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(p => (this.plan && this.plan.externalSvg) ? this.dataToSvg(p) : p);
     if (pts.length < 2) { this.fitToScreen(animated); return; }
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -2763,8 +3138,9 @@ class IndoorNavigator {
     this.svgContainer.style.transform = `translate3d(${this.translateX}px, ${this.translateY}px, 0) scale(${this.scale})`;
     const svg = document.getElementById('indoorSvg');
     if (svg) {
-      svg.classList.toggle('low-zoom', this.scale < 0.62);
-      svg.classList.toggle('mid-zoom', this.scale < 0.62);
+      const thresh = (this.plan && this.plan.externalSvg) ? 0.34 : 0.62;
+      svg.classList.toggle('low-zoom', this.scale < thresh);
+      svg.classList.toggle('mid-zoom', this.scale < thresh);
     }
   }
 
