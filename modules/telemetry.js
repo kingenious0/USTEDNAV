@@ -42,6 +42,19 @@
     }
   }
 
+  function getFoodAbGroup() {
+    try {
+      if (root.USTED_FOOD_AB_GROUP_OVERRIDE === 'pill_group' ||
+          root.USTED_FOOD_AB_GROUP_OVERRIDE === 'control_group') {
+        return root.USTED_FOOD_AB_GROUP_OVERRIDE;
+      }
+      const group = localStorage.getItem('ustednav_food_ab_group');
+      return (group === 'pill_group' || group === 'control_group') ? group : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function detectOS() {
     if (typeof navigator === 'undefined') return 'unknown';
     const ua = navigator.userAgent || '';
@@ -89,6 +102,25 @@
     track: function(eventName, customMetadata) {
       if (!eventName) return;
 
+      if (root.USTED_FOOD_PERKS_DEBUG) {
+        if (root.console && root.console.debug) {
+          root.console.debug('[CampusTelemetry debug]', eventName, customMetadata || {});
+        }
+        return;
+      }
+
+      const metadata = {};
+      if (customMetadata && typeof customMetadata === 'object') {
+        Object.keys(customMetadata).forEach(function(k) {
+          metadata[k] = customMetadata[k];
+        });
+      }
+      const abGroup = getFoodAbGroup();
+      if (abGroup && !Object.prototype.hasOwnProperty.call(metadata, 'ab_group') &&
+          /(nav|route|direction|search)/i.test(String(eventName))) {
+        metadata.ab_group = abGroup;
+      }
+
       const appCfg = root.APP_CONFIG || {};
       const env = root.ENV || {};
       const supabaseUrl = (env.supabaseUrl || appCfg.SUPABASE_URL || '').trim().replace(/\/+$/, '');
@@ -102,7 +134,7 @@
         is_pwa: isStandalone(),
         path: typeof window !== 'undefined' ? window.location.pathname : '/',
         screen_size: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : 'unknown',
-        metadata: customMetadata || {},
+        metadata: metadata,
         created_at: new Date().toISOString()
       };
 
@@ -134,7 +166,7 @@
       // 2. Vercel Web Analytics custom event forwarder if available
       try {
         if (root.va && typeof root.va === 'function') {
-          root.va('event', { name: eventName, data: customMetadata });
+          root.va('event', { name: eventName, data: metadata });
         }
       } catch (_) {}
 
@@ -144,9 +176,9 @@
       try {
         if (eventName !== 'page_view' && typeof root.gtag === 'function') {
           const gaParams = {};
-          if (customMetadata && typeof customMetadata === 'object') {
-            Object.keys(customMetadata).forEach(function(k) {
-              const v = customMetadata[k];
+          if (metadata && typeof metadata === 'object') {
+            Object.keys(metadata).forEach(function(k) {
+              const v = metadata[k];
               if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
                 gaParams[k] = v;
               }

@@ -15,7 +15,7 @@ try {
     // Graceful fallback when offline
 }
 
-const CACHE_NAME  = 'ustednav-v1.6.5';
+const CACHE_NAME  = 'ustednav-v1.6.6';
 const TILE_CACHE  = 'ustednav-tiles-v1';
 
 // App shell and Studio admin files to precache on install
@@ -54,6 +54,10 @@ const PRECACHE_ASSETS = [
     './admin/sw.js',
     './config.js',
     '/config.js',
+    './food-perks.css',
+    '/food-perks.css',
+    './food-perks.js',
+    '/food-perks.js',
     './modules/telemetry.js',
     '/modules/telemetry.js',
     './modules/data-loader.js',
@@ -208,6 +212,9 @@ self.addEventListener('fetch', e => {
 
     // Bypass Cloud Navi backend API endpoints (/api/*, /health, /parse)
     if (url.pathname.startsWith('/api/') || url.pathname === '/health' || url.pathname === '/parse') return;
+
+    // Private stats page/endpoint must never be served from cache
+    if (url.pathname === '/food-stats' || url.pathname.startsWith('/food-stats/')) return;
 
     // Skip Mapbox events/telemetry
     if (url.hostname.includes('events.mapbox.com')) return;

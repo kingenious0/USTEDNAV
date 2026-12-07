@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Campus Food Perks — Votes</title>
+  <style>
+    :root {
+      --bg: #0a1020;
+      --surface: #111a33;
+      --surface-2: #16234a;
+      --border: #1f2b4d;
+      --blue: #2f54b8;
+      --blue-soft: #7f9cf0;
+      --gold: #f5b324;
+      --text: #f2f5fb;
+      --muted: #b7c1db;
+      --radius: 14px;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100dvh;
+      padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
+    }
+    .wrap { width: min(640px, 100%); margin: 0 auto; }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 24px; line-height: 1.2; margin-bottom: 24px; }
+    .total-card, .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .total-label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .total-number {
+      margin-top: 4px;
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    .updated { margin-top: 8px; font-size: 13px; color: var(--muted); }
+    h2 { font-size: 16px; margin-bottom: 16px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 56px;
+      gap: 8px 16px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+    .bar-row:first-child { border-top: 0; padding-top: 0; }
+    .bar-label { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .bar-count {
+      font-size: 14px;
+      font-weight: 700;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      grid-column: 1 / -1;
+      height: 8px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; background: var(--blue); border-radius: 8px; }
+    .bar-row.is-top .bar-fill { background: var(--gold); }
+    .message { color: var(--muted); font-size: 14px; }
+    .message.error { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">USTED NAV</div>
+    <h1>Campus Food Perks</h1>
+
+    <section class="total-card" aria-label="Total votes">
+      <div class="total-label">Total votes</div>
+      <div class="total-number" id="totalVotes">–</div>
+      <div class="updated" id="updatedAt">Updated just now</div>
+    </section>
+
+    <section class="panel" aria-label="Category and free extra votes">
+      <h2>Category + free extra</h2>
+      <div id="comboList"><p class="message">Loading…</p></div>
+    </section>
+
+    <section class="panel" aria-label="Spot votes">
+      <h2>Spot</h2>
+      <div id="spotList"><p class="message">Loading…</p></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var key = new URLSearchParams(window.location.search).get('key') || '';
+      var totalEl = document.getElementById('totalVotes');
+      var updatedEl = document.getElementById('updatedAt');
+      var comboList = document.getElementById('comboList');
+      var spotList = document.getElementById('spotList');
+
+      function setMessage(container, text, isError) {
+        container.textContent = '';
+        var p = document.createElement('p');
+        p.className = 'message' + (isError ? ' error' : '');
+        p.textContent = text;
+        container.appendChild(p);
+      }
+
+      function renderRows(container, rows, labelFor) {
+        container.textContent = '';
+        if (!rows || !rows.length) {
+          setMessage(container, 'No votes yet');
+          return;
+        }
+        var max = Math.max.apply(null, rows.map(function (r) { return Number(r.count) || 0; }).concat([0]));
+        rows.forEach(function (row, index) {
+          var count = Number(row.count) || 0;
+          var wrap = document.createElement('div');
+          wrap.className = 'bar-row' + (index === 0 && container === comboList ? ' is-top' : '');
+
+          var label = document.createElement('div');
+          label.className = 'bar-label';
+          label.textContent = labelFor(row);
+
+          var countEl = document.createElement('div');
+          countEl.className = 'bar-count';
+          countEl.textContent = String(count);
+
+          var track = document.createElement('div');
+          track.className = 'bar-track';
+          var fill = document.createElement('div');
+          fill.className = 'bar-fill';
+          fill.style.width = max > 0 ? Math.max(2, Math.round((count / max) * 100)) + '%' : '0%';
+          track.appendChild(fill);
+
+          wrap.appendChild(label);
+          wrap.appendChild(countEl);
+          wrap.appendChild(track);
+          container.appendChild(wrap);
+        });
+      }
+
+      if (!key) {
+        totalEl.textContent = '–';
+        updatedEl.textContent = '';
+        setMessage(comboList, 'Missing key', true);
+        setMessage(spotList, 'Missing key', true);
+        return;
+      }
+
+      fetch('/api/food-stats?key=' + encodeURIComponent(key), { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+        .then(function (res) {
+          if (res.status === 401) throw new Error('Invalid key');
+          if (!res.ok) throw new Error('Could not load votes');
+          return res.json();
+        })
+        .then(function (data) {
+          totalEl.textContent = String(Number(data.totalVotes) || 0);
+          updatedEl.textContent = 'Updated just now';
+          renderRows(comboList, data.byCategoryExtra || [], function (row) {
+            return String(row.category || '') + ' — ' + String(row.freeExtra || '');
+          });
+          renderRows(spotList, data.bySpot || [], function (row) {
+            return String(row.spot || '');
+          });
+        })
+        .catch(function (err) {
+          totalEl.textContent = '–';
+          updatedEl.textContent = '';
+          setMessage(comboList, err && err.message ? err.message : 'Could not load votes', true);
+          setMessage(spotList, err && err.message ? err.message : 'Could not load votes', true);
+        });
+    })();
+  </script>
+</body>
+</html>

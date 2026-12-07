@@ -82,6 +82,7 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="food-perks.css">
 
     <style>
         /* ── RESET & BASE ─────────────────────── */
@@ -6584,6 +6585,11 @@
 
         closeSheet();
         updateNavStep(0);
+        if (window.USTEDFoodPerks && window.USTEDFoodPerks.trackNavigation) {
+            window.USTEDFoodPerks.trackNavigation('navigation_started', { destination_name: destName });
+        } else if (window.CampusTelemetry) {
+            window.CampusTelemetry.track('navigation_started', { destination_name: destName });
+        }
 
         // Update Bottom Live Bar stats
         const estMins = Math.max(1, Math.ceil(navState.totalDist / (1.35 * 60)));
@@ -6722,6 +6728,11 @@
     }
 
     function arriveAtDestination() {
+        if (window.USTEDFoodPerks && window.USTEDFoodPerks.trackNavigation) {
+            window.USTEDFoodPerks.trackNavigation('navigation_completed', { destination_name: navState.destName });
+        } else if (window.CampusTelemetry) {
+            window.CampusTelemetry.track('navigation_completed', { destination_name: navState.destName });
+        }
         showToast('🎉 Arrived at ' + (navState.destName || 'building entrance'));
         const distHeaderEl = document.getElementById('navDistHeader');
         if (distHeaderEl) distHeaderEl.textContent = 'Arrived!';
@@ -7212,5 +7223,6 @@
         }, 1500);
     });
     </script>
+    <script src="food-perks.js"></script>
 </body>
 </html>

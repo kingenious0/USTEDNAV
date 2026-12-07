@@ -11,7 +11,11 @@ import os
 import time
 import json
 import re
+import hmac
+from collections import Counter
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
+import httpx
 from fastapi import FastAPI, HTTPException, Request, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -34,6 +38,12 @@ app.add_middleware(
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 CEREBRAS_API_KEY = os.environ.get("CEREBRAS_API_KEY", "").strip()
 NAVI_AUTH_TOKEN = os.environ.get("NAVI_AUTH_TOKEN", "").strip()
+FOOD_STATS_KEY = os.environ.get("FOOD_STATS_KEY", "").strip()
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://mzxmbkulgrehujpvwadt.supabase.co").strip().rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+SUPABASE_SCHEMA = os.environ.get("SUPABASE_SCHEMA", "usted_nav").strip()
+FOOD_SPOTS = ["Canteen", "Main Gate", "Hostel Area", "Any"]
 
 # User Groq models
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b").strip()
@@ -212,6 +222,74 @@ def health():
         },
         "default_model": GROQ_MODEL,
         "timestamp": time.time()
+    }
+
+
+@app.get("/api/food-stats")
+async def food_stats(key: str = "", request: Request = None):
+    if not FOOD_STATS_KEY:
+        raise HTTPException(status_code=503, detail="Food stats key is not configured")
+    supplied = (key or "").strip()
+    if not supplied and request is not None:
+        supplied = (request.headers.get("x-food-stats-key") or "").strip()
+    if not hmac.compare_digest(supplied, FOOD_STATS_KEY):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+    db_key = SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY
+    if not SUPABASE_URL or not db_key:
+        raise HTTPException(status_code=503, detail="Vote database is not configured")
+
+    headers = {
+        "apikey": db_key,
+        "Authorization": f"Bearer {db_key}",
+        "Accept": "application/json",
+    }
+    if SUPABASE_SCHEMA:
+        headers["Accept-Profile"] = SUPABASE_SCHEMA
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(
+                f"{SUPABASE_URL}/rest/v1/food_votes",
+                params={"select": "category,free_extra,spot,ab_group,page,created_at", "limit": "50000"},
+                headers=headers,
+            )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Vote database unavailable: {exc}") from exc
+
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail=f"Vote database returned {resp.status_code}")
+
+    try:
+        rows = resp.json()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Vote database returned invalid JSON") from exc
+    if not isinstance(rows, list):
+        rows = []
+
+    combo_counts = Counter()
+    spot_counts = Counter()
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        category = str(row.get("category") or "").strip()
+        free_extra = str(row.get("free_extra") or row.get("freeExtra") or "").strip()
+        spot = str(row.get("spot") or "").strip()
+        if category or free_extra:
+            combo_counts[(category, free_extra)] += 1
+        spot_counts[spot] += 1
+
+    return {
+        "totalVotes": len(rows),
+        "byCategoryExtra": [
+            {"category": category, "freeExtra": free_extra, "count": count}
+            for (category, free_extra), count in combo_counts.most_common()
+        ],
+        "bySpot": [
+            {"spot": spot, "count": int(spot_counts.get(spot, 0))}
+            for spot in FOOD_SPOTS
+        ],
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
     }
 
 
