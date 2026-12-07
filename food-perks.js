@@ -13,14 +13,14 @@
 (function (root) {
   'use strict';
 
+  var BASE_SPOTS = ['Inside Opoku Ware Hall Canteen', 'Atwima Canteen', 'Main Campus Canteen'];
   var MAINS = [
-    { category: 'Waakye', emoji: '🍚', extras: ['Free Egg', 'Extra Nne3ma (gari, talia, salad)'] },
-    { category: 'Kenkey', emoji: '🌽', extras: ['Free Okro Stew'] },
-    { category: 'Fried Yam', emoji: '🍟', extras: ['Free Sausage'] },
-    { category: 'Jollof', emoji: '🍛', extras: ['Free Egg', 'Free Sausage'] },
-    { category: 'Indomie', emoji: '🍜', extras: ['Free Egg'] }
+    { category: 'Waakye', emoji: '🍚', extras: ['Free Egg', 'Extra Nne3ma (gari, talia, salad)'], spots: BASE_SPOTS },
+    { category: 'Kenkey', emoji: '🌽', extras: ['Free Okro Stew'], spots: BASE_SPOTS },
+    { category: 'Fried Yam', emoji: '🍟', extras: ['Free Sausage'], spots: BASE_SPOTS },
+    { category: 'Jollof', emoji: '🍛', extras: ['Free Egg', 'Free Sausage'], spots: BASE_SPOTS.concat(['Autonomy Hall Canteen']) },
+    { category: 'Indomie', emoji: '🍜', extras: ['Free Egg'], spots: BASE_SPOTS }
   ];
-  var SPOTS = ['Canteen', 'Main Gate', 'Hostel Area', 'Any'];
   var PILL_TEXT = '🍛 Hungry? Pick what free extra you want at the canteen next week →';
   var TOAST_TEXT = "Locked in! We're onboarding the top-voted canteen vendors for next week's free token drop.";
   var APK_URL = '/download/ustednav.apk';
@@ -819,6 +819,22 @@
       extrasEl.appendChild(btn);
     });
     refreshExtras();
+    var spots = main.spots && main.spots.length ? main.spots : BASE_SPOTS;
+    if (spots.indexOf(state.spot) === -1) state.spot = '';
+    spotsEl.textContent = '';
+    spots.forEach(function (spot) {
+      var chip = doc.createElement('button');
+      chip.type = 'button';
+      chip.className = 'food-spot-chip';
+      chip.dataset.spot = spot;
+      chip.setAttribute('aria-pressed', state.spot === spot ? 'true' : 'false');
+      chip.textContent = spot;
+      chip.addEventListener('click', function () {
+        state.spot = state.spot === spot ? '' : spot;
+        refreshSpots();
+      });
+      spotsEl.appendChild(chip);
+    });
     refreshSpots();
   }
 
@@ -1075,19 +1091,6 @@
 
     spotsEl = doc.createElement('div');
     spotsEl.className = 'food-spot-row';
-    SPOTS.forEach(function (spot) {
-      var chip = doc.createElement('button');
-      chip.type = 'button';
-      chip.className = 'food-spot-chip';
-      chip.dataset.spot = spot;
-      chip.setAttribute('aria-pressed', 'false');
-      chip.textContent = spot;
-      chip.addEventListener('click', function () {
-        state.spot = state.spot === spot ? '' : spot;
-        refreshSpots();
-      });
-      spotsEl.appendChild(chip);
-    });
     step2El.appendChild(spotsEl);
 
     submitBtn = doc.createElement('button');

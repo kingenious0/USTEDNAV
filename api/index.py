@@ -43,7 +43,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://mzxmbkulgrehujpvwadt.supa
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
 SUPABASE_SCHEMA = os.environ.get("SUPABASE_SCHEMA", "usted_nav").strip()
-FOOD_SPOTS = ["Canteen", "Main Gate", "Hostel Area", "Any"]
+FOOD_SPOTS = ["Inside Opoku Ware Hall Canteen", "Atwima Canteen", "Main Campus Canteen", "Autonomy Hall Canteen"]
 
 # User Groq models
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b").strip()

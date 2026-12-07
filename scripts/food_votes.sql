@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS usted_nav.food_votes (
         'Free Okro Stew',
         'Free Sausage'
     )),
-    spot TEXT NOT NULL DEFAULT '' CHECK (spot IN ('', 'Canteen', 'Main Gate', 'Hostel Area', 'Any')),
+    spot TEXT NOT NULL DEFAULT '' CHECK (spot IN ('', 'Inside Opoku Ware Hall Canteen', 'Atwima Canteen', 'Main Campus Canteen', 'Autonomy Hall Canteen')),
     ab_group TEXT NOT NULL CHECK (ab_group IN ('pill_group', 'control_group')),
     page TEXT NOT NULL CHECK (page IN ('index', 'map')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -45,7 +45,7 @@ CREATE POLICY "Food votes: anon insert own"
         device_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
         AND category IN ('Waakye', 'Kenkey', 'Fried Yam', 'Jollof', 'Indomie')
         AND free_extra IN ('Free Egg', 'Extra Nne3ma (gari, talia, salad)', 'Free Okro Stew', 'Free Sausage')
-        AND spot IN ('', 'Canteen', 'Main Gate', 'Hostel Area', 'Any')
+        AND spot IN ('', 'Inside Opoku Ware Hall Canteen', 'Atwima Canteen', 'Main Campus Canteen', 'Autonomy Hall Canteen')
         AND ab_group IN ('pill_group', 'control_group')
         AND page IN ('index', 'map')
     );
@@ -61,7 +61,7 @@ CREATE POLICY "Food votes: anon update own"
         device_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
         AND category IN ('Waakye', 'Kenkey', 'Fried Yam', 'Jollof', 'Indomie')
         AND free_extra IN ('Free Egg', 'Extra Nne3ma (gari, talia, salad)', 'Free Okro Stew', 'Free Sausage')
-        AND spot IN ('', 'Canteen', 'Main Gate', 'Hostel Area', 'Any')
+        AND spot IN ('', 'Inside Opoku Ware Hall Canteen', 'Atwima Canteen', 'Main Campus Canteen', 'Autonomy Hall Canteen')
         AND ab_group IN ('pill_group', 'control_group')
         AND page IN ('index', 'map')
     );
