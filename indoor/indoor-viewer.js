@@ -117,6 +117,8 @@ class IndoorNavigator {
     this._pdrCache = null;
     this._calibrating = false;
     this._calStepCount = 0;
+    this.pickingStart = false;
+    this._actionRoomId = null;
 
     // Currently viewed room in detail sheet (can be different from destination)
     this.inspectedRoomId = null;
@@ -516,6 +518,15 @@ class IndoorNavigator {
     try {
       const saved = localStorage.getItem('indoor_origin_entrance');
       if (saved && this.entranceMap[saved]) this.originNodeId = saved;
+    } catch (e) {}
+
+    // Restore an explicitly chosen start (room/junction too). ?from=,
+    // applied later by handleUrlParams, still wins for that session.
+    try {
+      const savedNode = localStorage.getItem('indoor_origin_node');
+      if (savedNode && (this.entranceMap[savedNode] || this.roomMap[savedNode] || this.nodeMap[savedNode])) {
+        this.originNodeId = savedNode;
+      }
     } catch (e) {}
   }
 
@@ -1775,6 +1786,19 @@ class IndoorNavigator {
         btn.addEventListener('click', () => this.setOrigin(ent.id, true));
         row.appendChild(btn);
       });
+
+      // Full-width "choose another start" row (room-to-room starts)
+      let pickBtn = picker.querySelector('.choose-start-btn');
+      if (!pickBtn) {
+        pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'choose-start-btn';
+        pickBtn.addEventListener('click', () => this.togglePickingStart());
+        picker.appendChild(pickBtn);
+      }
+      pickBtn.textContent = this.pickingStart ? 'Tap a room on the plan - Cancel' : 'Choose another start';
+      pickBtn.setAttribute('aria-pressed', this.pickingStart ? 'true' : 'false');
+      pickBtn.classList.toggle('picking', !!this.pickingStart);
     });
 
     this.updateOriginChip();
@@ -1786,6 +1810,51 @@ class IndoorNavigator {
     if (!this.originChipLabel) return;
     const originLabel = this.getNodeLabel(this.originNodeId);
     this.originChipLabel.textContent = `From: ${originLabel}`;
+  }
+
+  togglePickingStart() {
+    this.pickingStart = !this.pickingStart;
+    if (this.pickingStart) this.hideRoomActions();
+    this.renderEntranceTabs();
+  }
+
+  showRoomActions(room) {
+    const el = document.getElementById('roomActionSheet');
+    if (!el || !room) return;
+    this._actionRoomId = room.id;
+    const title = document.getElementById('roomActionTitle');
+    if (title) title.textContent = room.label;
+    el.hidden = false;
+  }
+
+  hideRoomActions() {
+    const el = document.getElementById('roomActionSheet');
+    if (el) el.hidden = true;
+    this._actionRoomId = null;
+  }
+
+  // Screen point -> floor-data coords (via the SVG rect + plan bounds,
+  // which already includes the container's CSS pan/zoom transform).
+  clientToDataPoint(clientX, clientY) {
+    const svg = this.svgEl;
+    const vb = (this.plan && this.plan.bounds) || this._extViewBox;
+    if (!svg || !vb) return null;
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const p = {
+      x: vb.x + ((clientX - r.left) / r.width) * vb.w,
+      y: vb.y + ((clientY - r.top) / r.height) * vb.h
+    };
+    return (this.plan && this.plan.externalSvg) ? this.svgToData(p) : p;
+  }
+
+  nearestJunctionNode(pt, maxDist = 60) {
+    let best = null, bestD = Infinity;
+    ((this.floorData && this.floorData.nodes) || []).forEach(n => {
+      const d = Math.hypot(n.x - pt.x, n.y - pt.y);
+      if (d < bestD) { bestD = d; best = n; }
+    });
+    return (best && bestD <= maxDist) ? best : null;
   }
 
   getNodeLabel(nodeId) {
@@ -1975,10 +2044,18 @@ class IndoorNavigator {
 
     this.inspectedRoomId = roomId;
 
-    // Navigate to the tapped room so route, search bar, metrics, and directions
-    // always stay in sync (unless tapping the current starting spot).
+    // Picking a start: this tap SETS the origin instead of the destination
+    if (this.pickingStart) {
+      this.pickingStart = false;
+      this.setOrigin(roomId, true);
+      this.showDetailSheet(room);
+      return;
+    }
+
+    // Tapping any other room offers Directions / Start-here first
+    // (unless tapping the current starting spot, which inspects it).
     if (roomId !== this.originNodeId) {
-      this.setDestination(roomId, false);
+      this.showRoomActions(room);
       return;
     }
 
@@ -1989,15 +2066,25 @@ class IndoorNavigator {
     this.originNodeId = nodeId;
     this.hasAnnouncedArrival = false;
 
-    // Remember the chosen entrance (valid across sessions on this floor)
+    // Persist EXPLICIT choices (entrance/room/junction) across sessions.
+    // Programmatic origins (?from= QR) pass recalculate=false and are
+    // intentionally not persisted.
     try {
-      if (this.entranceMap[nodeId]) localStorage.setItem('indoor_origin_entrance', nodeId);
+      if (recalculate && (this.entranceMap[nodeId] || this.roomMap[nodeId] || this.nodeMap[nodeId])) {
+        localStorage.setItem('indoor_origin_node', nodeId);
+      }
+      if (recalculate && this.entranceMap[nodeId]) localStorage.setItem('indoor_origin_entrance', nodeId);
     } catch (e) {}
 
     this.renderEntrancePins();
     this.renderEntranceTabs();
 
-    const coords = this.getNodeCoords(nodeId);
+    // Place the user at the room's DOOR TAB centre when starting in a room
+    let coords = this.getNodeCoords(nodeId);
+    if (this.roomMap[nodeId] && typeof this.getDoorTabCenter === 'function') {
+      const door = this.getDoorTabCenter(nodeId);
+      if (door) coords = (this.plan && this.plan.externalSvg) ? this.svgToData(door) : door;
+    }
     this.setUserPosition(coords.x, coords.y, 0);
     const dispCoords = (this.plan && this.plan.externalSvg) ? this.dataToSvg(coords) : coords;
     if (!this.destinationId && !this.isPointVisible(dispCoords.x, dispCoords.y)) {
@@ -2910,15 +2997,21 @@ class IndoorNavigator {
     const hint = document.getElementById('entranceHint');
     if (!hint) return;
     const origin = this.entranceMap[this.originNodeId]
+      || (this.roomMap && this.roomMap[this.originNodeId])
       || (this.nodeMap && this.nodeMap[this.originNodeId])
       || null;
     if (!origin) { hint.textContent = ''; return; }
+    // Start equals destination: explain instead of drawing a zero route
+    if (this.destinationId && this.originNodeId === this.destinationId) {
+      hint.textContent = 'This is your destination — tap another start.';
+      return;
+    }
     const dataHint = origin.hint || origin.description || origin.landmark || '';
     if (dataHint) { hint.textContent = dataHint; return; }
     const corridor = this.nearestCorridor(origin);
     hint.textContent = corridor
-      ? `${origin.label}, off the ${corridor.label}.`
-      : `Route from ${origin.label}`;
+      ? `Starting at ${origin.label}, off the ${corridor.label}.`
+      : `Starting at ${origin.label}`;
   }
 
   // Nearest real corridor to a point, by perpendicular/endpoint distance.
@@ -3136,6 +3229,43 @@ class IndoorNavigator {
       if (e.target.closest('.room-node') || e.target.closest('.entrance-node') || e.target.closest('.room')) return;
       this.zoomBy(1.4);
     });
+
+    // Picking a start: corridor taps snap to the nearest junction (60 units)
+    this.svgEl.addEventListener('click', (e) => {
+      if (!this.pickingStart) return;
+      if (e.target.closest('.room-node') || e.target.closest('.entrance-node') || e.target.closest('.room')) return;
+      const pt = this.clientToDataPoint(e.clientX, e.clientY);
+      if (!pt) return;
+      const node = this.nearestJunctionNode(pt, 60);
+      if (node) {
+        this.pickingStart = false;
+        this.setOrigin(node.id, true);
+      }
+    });
+
+    // Esc cancels picking mode
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.pickingStart) {
+        this.pickingStart = false;
+        this.renderEntranceTabs();
+      }
+    });
+
+    // Room action sheet buttons
+    document.getElementById('roomActionDirections')?.addEventListener('click', () => {
+      const id = this._actionRoomId;
+      this.hideRoomActions();
+      if (id) this.setDestination(id, false);
+    });
+    document.getElementById('roomActionStartHere')?.addEventListener('click', () => {
+      const id = this._actionRoomId;
+      this.hideRoomActions();
+      if (id) {
+        this.setOrigin(id, true);
+        if (this.roomMap[id]) this.showDetailSheet(this.roomMap[id]);
+      }
+    });
+    document.getElementById('roomActionClose')?.addEventListener('click', () => this.hideRoomActions());
 
     // 9. Search Bar Controls
     this.setupSearchAndAutocomplete();

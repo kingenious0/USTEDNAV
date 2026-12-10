@@ -31,7 +31,7 @@
         </div>
 
         <div class="entrance-picker" data-entrance-picker id="spEntrancePicker">
-          <div class="entrance-picker-label">WHICH DOOR DID YOU COME IN THROUGH?</div>
+          <div class="entrance-picker-label">Starting from</div>
           <div class="entrance-pick-row" data-entrance-pick-row></div>
           <p class="entrance-hint" id="entranceHint"></p>
           <div class="sp-quick-actions">
@@ -164,7 +164,7 @@
               <div class="sheet-meta" id="mobileSheetMeta"><span id="mobileMetricDistance">--</span> · <span id="mobileMetricTime">--</span> · <span id="mobileFloorMeta">Ground floor</span></div>
               <button class="sheet-steps-btn" id="sheetStepsBtn" type="button" aria-expanded="false">Steps <i class="fas fa-chevron-up"></i></button>
             </div>
-            <div class="sheet-entry-label">STARTING FROM</div>
+            <div class="sheet-entry-label">Starting from</div>
             <div class="entrance-picker mobile-sheet-picker" data-entrance-picker id="mobileEntrancePicker">
               <div class="entrance-pick-row" data-entrance-pick-row></div>
             </div>
@@ -183,6 +183,14 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Room tap actions (Directions here / Start from here) -->
+      <div class="room-action-sheet" id="roomActionSheet" hidden role="dialog" aria-label="Room actions">
+        <div class="room-action-title" id="roomActionTitle">Room</div>
+        <button type="button" class="room-action-btn room-action-primary" id="roomActionDirections">Directions to here</button>
+        <button type="button" class="room-action-btn" id="roomActionStartHere">Start from here</button>
+        <button type="button" class="room-action-close" id="roomActionClose" aria-label="Close room actions"><i class="fas fa-xmark"></i></button>
       </div>
 
       <!-- Live Walk dock -->
