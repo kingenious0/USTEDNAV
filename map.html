@@ -3029,6 +3029,35 @@
             color: #fbbf24;
         }
 
+        /* Category list (opened from filter chips, in sheet/side panel) */
+        .cat-list-head {
+            display: flex; align-items: baseline; justify-content: space-between;
+            padding: 4px 2px 10px;
+        }
+        .cat-list-title { font-size: 17px; font-weight: 700; color: var(--text, #0f172a); }
+        .cat-list-count { font-size: 12px; font-weight: 600; color: var(--muted, #64748b); }
+        .cat-list-row {
+            display: flex; align-items: center; gap: 12px;
+            width: 100%; min-height: 52px; padding: 8px 10px;
+            background: transparent; border: 0; border-bottom: 1px solid rgba(15,23,42,.07);
+            cursor: pointer; text-align: left; font-family: inherit;
+        }
+        .cat-list-row:active { background: rgba(15,23,42,.05); }
+        .cat-list-icon {
+            width: 38px; height: 38px; flex: none; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 15px;
+        }
+        .cat-list-meta { flex: 1; min-width: 0; }
+        .cat-list-name {
+            display: block; font-size: 14px; font-weight: 600; color: var(--text, #0f172a);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .cat-list-sub {
+            display: block; font-size: 12px; color: var(--muted, #64748b);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .cat-list-dist { flex: none; font-size: 12px; font-weight: 600; color: var(--muted, #64748b); }
+
         body.dark-theme .chip {
             background: rgba(15, 23, 42, 0.85);
             border-color: rgba(255, 255, 255, 0.1);
@@ -4484,11 +4513,65 @@
     // ══════════════════════════════════════════
     //  FILTER
     // ══════════════════════════════════════════
+    let categoryListOpen = false;
+    let categoryListItems = [];
+
+    // Buildings of one type, nearest-first, in the existing sheet/panel.
+    // Row tap flies straight to that pin and opens its card.
+    function openCategoryList(type, attempt = 0) {
+        // Building data loads async; if a chip is tapped before it arrives,
+        // retry briefly instead of showing an empty list.
+        if (!buildingsData.length && attempt < 24) {
+            setTimeout(() => openCategoryList(type, attempt + 1), 500);
+            return;
+        }
+        const cfg = TYPE_CFG[type] || TYPE_CFG.facility;
+        const origin = userLatLng || { lat: CAMPUS.lat, lng: CAMPUS.lng };
+        const items = buildingsData
+            .filter(b => b.type === type)
+            .map(b => ({ b, d: haversine(origin.lat, origin.lng, b.lat, b.lng) }))
+            .sort((x, y) => (x.d - y.d) || String(x.b.name).localeCompare(String(y.b.name)));
+        categoryListItems = items.map(x => x.b);
+
+        const rows = items.map(({ b, d }, i) => `
+            <button type="button" class="cat-list-row" data-cat-idx="${i}" aria-label="${escapeHtml(b.name)}">
+                <span class="cat-list-icon" style="background:${cfg.color}18;color:${cfg.color}"><i class="fas ${cfg.icon}"></i></span>
+                <span class="cat-list-meta">
+                    <span class="cat-list-name">${escapeHtml(b.name)}</span>
+                    ${b.shortName ? `<span class="cat-list-sub">${escapeHtml(b.shortName)}</span>` : ''}
+                </span>
+                <span class="cat-list-dist">${formatDist(d)}</span>
+            </button>`).join('');
+
+        openSheet(`
+            <div class="cat-list-head">
+                <span class="cat-list-title">${escapeHtml(cfg.label)}</span>
+                <span class="cat-list-count">${items.length} place${items.length === 1 ? '' : 's'}</span>
+            </div>
+            <div class="cat-list-body">${rows || '<p style="padding:4px 2px;color:var(--muted)">No places in this category.</p>'}</div>
+        `);
+        categoryListOpen = true;
+
+        const root = (window.innerWidth >= 768 && sidePanelContent) ? sidePanelContent : sheetContent;
+        root?.querySelectorAll('[data-cat-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const b = categoryListItems[parseInt(btn.dataset.catIdx, 10)];
+                if (!b) return;
+                map.flyTo({ center: [b.lng, b.lat], zoom: 19, duration: 700, essential: true });
+                setTimeout(() => showBuilding(b), 500);
+            });
+        });
+    }
+
     document.getElementById('filterChips').addEventListener('click', e => {
         const chip = e.target.closest('.chip');
         if (!chip) return;
         const type = chip.dataset.type;
-        if (type === currentFilter) return;
+        // Tapping the active category reopens its list (instead of no-op)
+        if (type === currentFilter) {
+            if (type !== 'all') openCategoryList(type);
+            return;
+        }
 
         // Update chip styles
         document.querySelectorAll('.chip').forEach(c => {
@@ -4514,6 +4597,12 @@
                 map.setFilter('campus-3d-buildings', filterVal);
             }
         } catch(err) { console.warn('Filter logic error:', err); }
+
+        if (type === 'all') {
+            if (categoryListOpen) { closeSheet(); categoryListOpen = false; }
+        } else {
+            openCategoryList(type);
+        }
     });
 
     // ══════════════════════════════════════════
