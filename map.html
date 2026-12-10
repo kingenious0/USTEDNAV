@@ -1053,6 +1053,19 @@
             .side-panel { display: flex; }
         }
 
+        /* Panel content scrolls internally when a card/list is taller
+           than the panel (e.g. category lists) instead of clipping. */
+        #sidePanelContent {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-gutter: stable;
+        }
+        #sidePanelContent::-webkit-scrollbar { width: 8px; }
+        #sidePanelContent::-webkit-scrollbar-thumb { background: rgba(15,23,42,.28); border-radius: 8px; }
+        #sidePanelContent::-webkit-scrollbar-track { background: transparent; }
+
         .panel-card {
             background: var(--surface);
             backdrop-filter: var(--glass-blur);
@@ -1898,6 +1911,7 @@
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             flex: 1;
+            min-height: 0;
             padding: 0 18px calc(48px + env(safe-area-inset-bottom));
         }
 
@@ -3033,6 +3047,8 @@
         .cat-list-head {
             display: flex; align-items: baseline; justify-content: space-between;
             padding: 4px 2px 10px;
+            position: sticky; top: 0; z-index: 2;
+            background: var(--surface);
         }
         .cat-list-title { font-size: 17px; font-weight: 700; color: var(--text, #0f172a); }
         .cat-list-count { font-size: 12px; font-weight: 600; color: var(--muted, #64748b); }
