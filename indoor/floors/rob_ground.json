@@ -10,6 +10,12 @@
     "imageHeight": 870,
     "scaleMetersPerPixel": 0.05,
     "northOffsetDeg": 0,
+    "pdr": {
+      "svgUnitsPerStep": 14,
+      "stepMeters": 0.7,
+      "arrivalRadiusMeters": 2.5,
+      "stepsPerSecond": 1.8
+    },
     "note": "X,Y coordinates are calibrated to the yellow door pills on the 1040x870 floor plan."
   },
 

@@ -109,6 +109,15 @@ class IndoorNavigator {
     // One-shot arrival lock: speak/vibrate exactly once per route
     this.hasAnnouncedArrival = false;
 
+    // PDR track state (snapped drawn-route polyline in data units)
+    this.routePolyline = null;
+    this.routeCumPx = null;
+    this.routeTotalPx = 0;
+    this.totalAdvancedMeters = 0;
+    this._pdrCache = null;
+    this._calibrating = false;
+    this._calStepCount = 0;
+
     // Currently viewed room in detail sheet (can be different from destination)
     this.inspectedRoomId = null;
 
@@ -139,6 +148,7 @@ class IndoorNavigator {
     this.setupEventListeners();
     this.setupRedesignUI();
     this.setupMotionAndOrientation();
+    this.setupCalibrateOverlay();
     await this.loadFloorData();
     this.buildGraph();
     this.renderFloor();
@@ -375,6 +385,7 @@ class IndoorNavigator {
     this.hasAnnouncedArrival = false;
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
+    this.totalAdvancedMeters = 0;
     this.lastSpokenIndex = -1;
 
     if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -508,19 +519,129 @@ class IndoorNavigator {
     } catch (e) {}
   }
 
+  // PDR config: metersPerUnit is the SINGLE source of truth for leg AND
+  // edge lengths. Default svgUnitsPerStep (14) reproduces the old
+  // scaleMetersPerPixel (0.05); a calibrated value rescales everything.
+  getPdrConfig() {
+    if (this._pdrCache) return this._pdrCache;
+    const meta = (this.floorData && this.floorData._meta) || {};
+    const pdr = Object.assign(
+      { svgUnitsPerStep: 14, stepMeters: 0.7, arrivalRadiusMeters: 2.5, stepsPerSecond: 1.8 },
+      meta.pdr || {}
+    );
+    try {
+      const saved = localStorage.getItem('indoor_pdr_units_per_step_rob_ground');
+      if (saved) { const v = parseFloat(saved); if (v > 0) pdr.svgUnitsPerStep = v; }
+    } catch (e) {}
+    const baseScale = meta.scaleMetersPerPixel || 0.05;
+    pdr.metersPerUnit = pdr.stepMeters / pdr.svgUnitsPerStep;
+    pdr.correction = pdr.metersPerUnit / baseScale;
+    this._pdrCache = pdr;
+    return pdr;
+  }
+
+  getMetersPerUnit() {
+    return this.getPdrConfig().metersPerUnit;
+  }
+
+  // South Corridor length in data units from the corridor's own x1/x2
+  // (default segment: full South Corridor end to end, 750 units).
+  getCalibratePathUnits() {
+    const corridors = (this.floorData && this.floorData.corridors) || [];
+    const south = corridors.find(c => c.id === 'south_corridor' || /south/i.test(c.label || ''));
+    if (south && typeof south.x1 === 'number' && typeof south.x2 === 'number') return Math.abs(south.x2 - south.x1);
+    return 750;
+  }
+
+  updateCalibrateReadout() {
+    const el = document.getElementById('calStepReadout');
+    if (el) el.textContent = `Steps counted: ${this._calStepCount}`;
+  }
+
+  // ?calibrate=1 field overlay: walk one corridor, count steps, derive
+  // svgUnitsPerStep; plus a north-offset capture facing east.
+  setupCalibrateOverlay() {
+    if (new URLSearchParams(window.location.search).get('calibrate') !== '1') return;
+    const panel = document.createElement('div');
+    panel.id = 'calibratePanel';
+    panel.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9999;background:#FBF9F4;color:#1B2540;border:1px solid #1B2540;border-radius:10px;padding:12px 14px;font:13px system-ui;max-width:92vw;width:340px;box-shadow:0 4px 18px rgba(0,0,0,.18)';
+    panel.innerHTML = `
+      <div style="font-weight:700;margin-bottom:6px">PDR calibration (?calibrate=1)</div>
+      <div id="calPathInfo">South Corridor: measuring…</div>
+      <div style="display:flex;gap:8px;margin:8px 0">
+        <button type="button" id="calStartBtn" style="flex:1;height:44px">Start walk</button>
+        <button type="button" id="calDoneBtn" style="flex:1;height:44px">Done</button>
+        <button type="button" id="calPlusBtn" style="flex:1;height:44px">+1 step</button>
+      </div>
+      <div id="calStepReadout">Steps counted: 0</div>
+      <pre id="calResult" style="white-space:pre-wrap;margin:8px 0 0;font-size:11px"></pre>
+      <div style="border-top:1px solid #D9D2C2;margin-top:10px;padding-top:8px">
+        <div>North offset: stand in the North Corridor facing east.</div>
+        <button type="button" id="calNorthBtn" style="width:100%;height:44px;margin-top:6px">Capture heading</button>
+        <pre id="calNorthResult" style="white-space:pre-wrap;margin:6px 0 0;font-size:11px"></pre>
+      </div>`;
+    document.body.appendChild(panel);
+    const info = panel.querySelector('#calPathInfo');
+    const result = panel.querySelector('#calResult');
+    const refreshInfo = () => {
+      const units = this.getCalibratePathUnits();
+      info.textContent = `Walk the full South Corridor end to end (${units} data units, ≈${Math.round(units * ((this.floorData && this.floorData._meta && this.floorData._meta.scaleMetersPerPixel) || 0.05))} m at nominal scale).`;
+    };
+    refreshInfo();
+    setTimeout(refreshInfo, 1500);
+    panel.querySelector('#calStartBtn').addEventListener('click', () => {
+      this._calibrating = true;
+      this._calStepCount = 0;
+      this.updateCalibrateReadout();
+      result.textContent = 'Walking… tap Done at the far end.';
+    });
+    panel.querySelector('#calPlusBtn').addEventListener('click', () => {
+      if (!this._calibrating) { this._calibrating = true; this._calStepCount = 0; }
+      this._calStepCount++;
+      this.updateCalibrateReadout();
+    });
+    panel.querySelector('#calDoneBtn').addEventListener('click', () => {
+      this._calibrating = false;
+      const pathUnits = this.getCalibratePathUnits();
+      const steps = this._calStepCount;
+      const pdr = this.getPdrConfig();
+      if (!steps) { result.textContent = 'No steps counted yet.'; return; }
+      const unitsPerStep = pathUnits / steps;
+      const metersPerUnit = (steps * pdr.stepMeters) / pathUnits;
+      try { localStorage.setItem('indoor_pdr_units_per_step_rob_ground', String(unitsPerStep)); } catch (e) {}
+      this._pdrCache = null;
+      result.textContent =
+        `pathUnits=${pathUnits} steps=${steps}\nsvgUnitsPerStep=${unitsPerStep.toFixed(3)}\nmetersPerUnit=${metersPerUnit.toFixed(5)}\nCopy for rob_ground.json _meta.pdr:\n{\n  "svgUnitsPerStep": ${unitsPerStep.toFixed(3)},\n  "stepMeters": ${pdr.stepMeters},\n  "arrivalRadiusMeters": ${pdr.arrivalRadiusMeters},\n  "stepsPerSecond": ${pdr.stepsPerSecond}\n}`;
+    });
+    panel.querySelector('#calNorthBtn').addEventListener('click', () => {
+      const out = panel.querySelector('#calNorthResult');
+      if (typeof this._rawHeadingDeg !== 'number') {
+        out.textContent = 'No compass reading yet — allow motion sensors and hold the phone steady.';
+        return;
+      }
+      // Facing east along the North Corridor: world heading maps to plan
+      // cone angle 90°, so northOffset = raw − 90 (shortest arc).
+      let off = (((this._rawHeadingDeg - 90) % 360) + 540) % 360 - 180;
+      off = Math.round(off * 10) / 10;
+      if (this.floorData && this.floorData._meta) this.floorData._meta.northOffsetDeg = off;
+      out.textContent = `raw=${Math.round(this._rawHeadingDeg)}°\nnorthOffsetDeg=${off}\nCopy into _meta in rob_ground.json:\n"northOffsetDeg": ${off}`;
+    });
+  }
+
   buildGraph() {
     this.graph = {};
-    const scale = this.floorData._meta.scaleMetersPerPixel || 0.05;
+    const scale = this.getMetersPerUnit();
+    const edgeScale = this.getPdrConfig().correction;
 
     // 1. Initialize node graph
     this.floorData.nodes.forEach(n => this.graph[n.id] = []);
 
-    // 2. Add corridor edges
+    // 2. Add corridor edges (same calibration correction as legs)
     this.floorData.edges.forEach(e => {
       this.graph[e.from] = this.graph[e.from] || [];
       this.graph[e.to] = this.graph[e.to] || [];
-      this.graph[e.from].push({ node: e.to, meters: e.meters });
-      this.graph[e.to].push({ node: e.from, meters: e.meters });
+      this.graph[e.from].push({ node: e.to, meters: e.meters * edgeScale });
+      this.graph[e.to].push({ node: e.from, meters: e.meters * edgeScale });
     });
 
     // 3. Connect rooms to their designated entrance junction
@@ -816,6 +937,30 @@ class IndoorNavigator {
     if (!this.svgTransform) return { x: pt.x, y: pt.y };
     const { sx, ox, sy, oy } = this.svgTransform;
     return { x: sx * pt.x + ox, y: sy * pt.y + oy };
+  }
+
+  svgToData(pt) {
+    if (!this.svgTransform) return { x: pt.x, y: pt.y };
+    const { sx, ox, sy, oy } = this.svgTransform;
+    return { x: (pt.x - ox) / sx, y: (pt.y - oy) / sy };
+  }
+
+  // Point + raw segment bearing at a given distance (data units) along
+  // the snapped drawn-route polyline — the dot's track.
+  pointAlongRoute(px) {
+    const pts = this.routePolyline, cum = this.routeCumPx;
+    if (!pts || pts.length < 2 || !cum) return null;
+    const target = Math.max(0, Math.min(this.routeTotalPx || 0, px));
+    let i = 0;
+    while (i < cum.length - 2 && cum[i + 1] < target) i++;
+    const segLen = Math.max(0.0001, cum[i + 1] - cum[i]);
+    const t = Math.min(1, Math.max(0, (target - cum[i]) / segLen));
+    const a = pts[i], b = pts[i + 1];
+    return {
+      x: a.x + t * (b.x - a.x),
+      y: a.y + t * (b.y - a.y),
+      bearing: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI
+    };
   }
 
   // ─── PRINTED-PLAN GEOMETRY (derived from floor data; UI layer only) ──
@@ -1786,27 +1931,38 @@ class IndoorNavigator {
     }
 
     // 2. Pedestrian Dead Reckoning (Step Counter via DeviceMotion)
+    // Governor: low-passed magnitude, slow adaptive baseline, peak→trough
+    // counting, min 400 ms between steps (max 2.5 steps/s). A still phone
+    // never crosses baseline+2.1, so it counts nothing.
     if (typeof window !== 'undefined' && window.DeviceMotionEvent) {
-      let lastMag = 9.8;
+      let smoothedMag = 9.8;
+      let baseline = 9.8;
       let peakDetected = false;
 
       window.addEventListener('devicemotion', (e) => {
-        if (!this.destinationId || !this.activeRoute) return;
+        if (!this._calibrating && (!this.destinationId || !this.activeRoute)) return;
         const acc = e.accelerationIncludingGravity || e.acceleration;
         if (!acc) return;
 
         const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+        smoothedMag += (mag - smoothedMag) * 0.35;
+        baseline += (smoothedMag - baseline) * 0.004;
         const now = performance.now();
 
-        // Human walking step peak threshold
-        if (mag > 12.8 && lastMag <= 12.8) {
+        if (!peakDetected && smoothedMag > baseline + 2.1) {
           peakDetected = true;
-        } else if (peakDetected && mag < 10.8 && (now - this.lastStepTime > 340)) {
+        } else if (peakDetected && smoothedMag < baseline + 0.7) {
           peakDetected = false;
-          this.lastStepTime = now;
-          this.advanceStep(0.7);
+          if (now - this.lastStepTime >= 400) {
+            this.lastStepTime = now;
+            if (this._calibrating) {
+              this._calStepCount++;
+              this.updateCalibrateReadout();
+            } else {
+              this.advanceStep(this.getPdrConfig().stepMeters);
+            }
+          }
         }
-        lastMag = mag;
       }, { passive: true });
     }
   }
@@ -2115,6 +2271,18 @@ class IndoorNavigator {
     const pts = this.buildDrawnRoutePoints(routeResult.path);
     const d = this.buildRoundedRoutePath(pts, 0.01 * W);
 
+    // The dot tracks THIS snapped polyline (incl. door spurs), converted
+    // back to data units; never node centres (which cut through walls).
+    const isExtPts = !!(this.plan && this.plan.externalSvg);
+    this.routePolyline = pts.map(p => isExtPts ? this.svgToData(p) : { x: p.x, y: p.y });
+    this.routeCumPx = [0];
+    for (let i = 1; i < this.routePolyline.length; i++) {
+      const a = this.routePolyline[i - 1], b = this.routePolyline[i];
+      this.routeCumPx.push(this.routeCumPx[i - 1] + Math.hypot(b.x - a.x, b.y - a.y));
+    }
+    this.routeTotalPx = this.routeCumPx[this.routeCumPx.length - 1] || 0;
+    this.totalAdvancedMeters = 0;
+
     // Navy casing (0.015W) under gold core (0.0085W), round caps & joins
     const glowPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     glowPath.setAttribute('d', d);
@@ -2358,7 +2526,7 @@ class IndoorNavigator {
     if (!path || path.length < 2) return [];
     const nodes = path.map(id => this.nodeMap[id] || this.roomMap[id]).filter(Boolean);
     if (nodes.length < 2) return [];
-    const scale = this.floorData._meta.scaleMetersPerPixel || 0.05;
+    const scale = this.getMetersPerUnit();
     const bearingOf = (a2, b2) => Math.atan2(b2.y - a2.y, b2.x - a2.x) * (180 / Math.PI);
     const nrm = a2 => { while (a2 > 180) a2 -= 360; while (a2 < -180) a2 += 360; return a2; };
     const compass = deg => {
@@ -2497,13 +2665,22 @@ class IndoorNavigator {
       }
     }
 
-    // Corridor Vector Snapping Interpolation
-    if (curr && curr.meters > 0) {
+    // Move along the snapped drawn-route polyline (gold route incl. spurs)
+    this.totalAdvancedMeters = (this.totalAdvancedMeters || 0) + stepLengthMeters;
+    const pdr = this.getPdrConfig();
+    const trackPos = this.pointAlongRoute(this.totalAdvancedMeters / pdr.metersPerUnit);
+    let arrivedByRadius = false;
+    if (trackPos) {
+      this.setUserPosition(trackPos.x, trackPos.y, trackPos.bearing + 90);
+      const end = this.routePolyline[this.routePolyline.length - 1];
+      if (end && Math.hypot(trackPos.x - end.x, trackPos.y - end.y) * pdr.metersPerUnit <= pdr.arrivalRadiusMeters) {
+        arrivedByRadius = true;
+      }
+    } else if (curr && curr.meters > 0) {
+      // Fallback only if no polyline was built for this route
       const ratio = Math.min(1, Math.max(0, this.distAlongCurrentManeuver / curr.meters));
       const userX = curr.from.x + ratio * (curr.to.x - curr.from.x);
       const userY = curr.from.y + ratio * (curr.to.y - curr.from.y);
-
-      // Default heading matches corridor vector (bearing + 90 for SVG cone pointing up)
       this.setUserPosition(userX, userY, curr.bearing + 90);
     }
 
@@ -2520,6 +2697,9 @@ class IndoorNavigator {
     this.updateManeuverCard();
     this.updateTurnStepsHighlight();
     this.updateDockContent();
+
+    // Arrival radius check after each advance
+    if (arrivedByRadius) this.onArrival();
   }
 
   onArrival() {
@@ -2527,7 +2707,11 @@ class IndoorNavigator {
     this.hasAnnouncedArrival = true;
     this.stopAutoWalk();
     const dest = this.roomMap[this.destinationId];
-    if (dest) {
+    if (this.routePolyline && this.routePolyline.length) {
+      // Park on the route end (destination door), not the room centre
+      const end = this.routePolyline[this.routePolyline.length - 1];
+      this.setUserPosition(end.x, end.y, 0);
+    } else if (dest) {
       this.setUserPosition(dest.x, dest.y, 0);
     }
 
@@ -2572,9 +2756,16 @@ class IndoorNavigator {
     this.btnWalkToggle?.classList.add('active');
     if (this.walkToggleIcon) this.walkToggleIcon.className = 'fas fa-pause';
 
+    // Advance by ELAPSED time (not per-tick), capped after backgrounding
+    this._autoWalkLastTs = performance.now();
     this.autoWalkTimer = setInterval(() => {
-      this.advanceStep(0.7);
-    }, 600);
+      const now = performance.now();
+      let dt = (now - (this._autoWalkLastTs || now)) / 1000;
+      this._autoWalkLastTs = now;
+      dt = Math.min(Math.max(dt, 0), 1);
+      const pdr = this.getPdrConfig();
+      this.advanceStep(dt * pdr.stepsPerSecond * pdr.stepMeters);
+    }, 250);
   }
 
   stopAutoWalk() {
