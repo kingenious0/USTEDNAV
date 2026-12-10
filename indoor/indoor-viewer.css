@@ -278,6 +278,10 @@ body.mode-navigating #mobileFloorPill { opacity: 0; pointer-events: none; }
 .mobile-chips::-webkit-scrollbar { display: none; }
 .m-chip { flex: 0 0 auto; height: 44px; padding: 0 16px; border-radius: 18px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 500 13px var(--font-sans); cursor: pointer; }
 .m-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* Fit-route only appears while a route is active */
+#fitRouteBtn { display: none; }
+body.route-active #fitRouteBtn { display: flex; }
 .floor-pill { position: absolute; top: 80px; right: 12px; z-index: 1500; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 700 15px var(--font-sans); display: none; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 2px 8px rgba(27,37,64,.08); }
 @media (max-width: 899px) {
   /* Idle browse shows the category chips, so drop the floor pill below them;

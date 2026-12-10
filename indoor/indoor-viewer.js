@@ -2439,6 +2439,11 @@ class IndoorNavigator {
     const M = wide0 ? 70 : 24;
     minX -= M; maxX += M; minY -= M; maxY += M;
     const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+    // Route covering >60% of the building: fit the whole floor instead
+    if (this.plan && this.plan.bounds) {
+      const pb0 = this.plan.bounds;
+      if ((bw * bh) / (pb0.w * pb0.h) > 0.6) { this.fitToScreen(animated); return; }
+    }
     let centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
     if (!wide0) {
       // Phones: centre on the path itself, weighted by leg length, so the long
@@ -2467,7 +2472,7 @@ class IndoorNavigator {
       padB = 28;
     } else {
       padL = 14; padR = 64;  // control stack right
-      padT = 12;             // plan already starts below the search bar
+      padT = 76;             // mobile search bar (12 top + 56 high) + gap
       // Route preview: zoom closer than the whole-floor fit so room names stay
       // readable on a phone, as in the reference.
       const sheet = this.detailSheet;
@@ -3125,6 +3130,12 @@ class IndoorNavigator {
 
     // 8. Mouse Wheel Zoom
     this.viewportEl.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
+
+    // Double-tap / double-click zoom (not on rooms/pins)
+    this.viewportEl.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.room-node') || e.target.closest('.entrance-node') || e.target.closest('.room')) return;
+      this.zoomBy(1.4);
+    });
 
     // 9. Search Bar Controls
     this.setupSearchAndAutocomplete();
