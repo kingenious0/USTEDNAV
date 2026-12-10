@@ -106,6 +106,9 @@ class IndoorNavigator {
     // Last spoken maneuver index to prevent repeating speech loops
     this.lastSpokenIndex = -1;
 
+    // One-shot arrival lock: speak/vibrate exactly once per route
+    this.hasAnnouncedArrival = false;
+
     // Currently viewed room in detail sheet (can be different from destination)
     this.inspectedRoomId = null;
 
@@ -329,6 +332,8 @@ class IndoorNavigator {
     document.body.classList.toggle('mode-navigating', active);
 
     if (active) {
+      // Starting a fresh walk from leg 0 re-arms the one-shot arrival
+      if (this.currentManeuverIndex === 0) this.hasAnnouncedArrival = false;
       this.detailSheet?.classList.remove('open');
       document.body.classList.remove('sheet-active');
 
@@ -367,6 +372,7 @@ class IndoorNavigator {
   stopNavigation() {
     this.stopAutoWalk();
     this.setNavMode(false);
+    this.hasAnnouncedArrival = false;
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
     this.lastSpokenIndex = -1;
@@ -1817,6 +1823,7 @@ class IndoorNavigator {
 
   setOrigin(nodeId, recalculate = true) {
     this.originNodeId = nodeId;
+    this.hasAnnouncedArrival = false;
 
     // Remember the chosen entrance (valid across sessions on this floor)
     try {
@@ -1851,6 +1858,7 @@ class IndoorNavigator {
 
     this.destinationId = roomId;
     this.inspectedRoomId = roomId;
+    this.hasAnnouncedArrival = false;
 
     if (this.searchInput) {
       this.searchInput.value = room.label;
@@ -2092,6 +2100,7 @@ class IndoorNavigator {
     this.activeManeuvers = this.computeRouteManeuvers(routeResult.path);
     this.currentManeuverIndex = 0;
     this.distAlongCurrentManeuver = 0;
+    this.hasAnnouncedArrival = false;
 
     // 2. Draw Route Geometry down corridor centerlines with two perpendicular spurs.
     const W = (this.plan && this.plan.W) || 1040;
@@ -2454,6 +2463,7 @@ class IndoorNavigator {
   // ─── STEP 3: PEDESTRIAN DEAD RECKONING & VECTOR SNAPPING ───────
 
   advanceStep(stepLengthMeters = 0.7) {
+    if (this.hasAnnouncedArrival) return;
     if (!this.activeManeuvers || this.activeManeuvers.length === 0) return;
 
     const totalLegs = this.activeManeuvers.length - 1; // last is arrival
@@ -2505,6 +2515,8 @@ class IndoorNavigator {
   }
 
   onArrival() {
+    if (this.hasAnnouncedArrival) return;
+    this.hasAnnouncedArrival = true;
     this.stopAutoWalk();
     const dest = this.roomMap[this.destinationId];
     if (dest) {
@@ -2517,6 +2529,18 @@ class IndoorNavigator {
       this.maneuverPrimary.textContent = 'You have arrived!';
       this.maneuverSecondary.textContent = dest ? dest.label : 'Destination reached';
       this.maneuverProgressFill.style.width = '100%';
+      // Dismissible arrival banner (card stays until dismissed)
+      if (!this._arrivalDismissBtn) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'arrival-dismiss-btn';
+        b.textContent = 'Dismiss';
+        b.setAttribute('aria-label', 'Dismiss arrival message');
+        b.addEventListener('click', () => this.maneuverCard?.classList.remove('visible'));
+        this._arrivalDismissBtn = b;
+        this.maneuverCard.appendChild(b);
+      }
+      this._arrivalDismissBtn.style.display = '';
     }
 
     if (this.dockRemainingDist) this.dockRemainingDist.textContent = '0 m';
