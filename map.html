@@ -6044,7 +6044,7 @@
             pos => {
                 const { latitude: lat, longitude: lng } = pos.coords;
                 userLatLng = { lat, lng };
-                placeUserMarker(lat, lng, pos.coords.heading);
+                placeUserMarker(lat, lng, pos.coords.heading, pos.coords.speed);
                 map.flyTo({ center: [lng, lat], zoom: 18, duration: 800 });
                 startWatching();
                 setLocating(false);
@@ -6063,7 +6063,7 @@
                         fallbackPos => {
                             const { latitude: lat, longitude: lng } = fallbackPos.coords;
                             userLatLng = { lat, lng };
-                            placeUserMarker(lat, lng, fallbackPos.coords.heading);
+                            placeUserMarker(lat, lng, fallbackPos.coords.heading, fallbackPos.coords.speed);
                             map.flyTo({ center: [lng, lat], zoom: 18, duration: 800 });
                             startWatching();
                             setLocating(false);
@@ -6107,7 +6107,7 @@
             }
             prevLatLng = { lat, lng };
             userLatLng = { lat, lng };
-            placeUserMarker(lat, lng, heading ?? userBearing);
+            placeUserMarker(lat, lng, heading ?? userBearing, pos.coords.speed);
             if (navState.active) liveNavUpdate(lat, lng);
         }, null, { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 });
     }
@@ -6167,14 +6167,47 @@
 
         // Hide the "You are here" badge as soon as the user drags the map
         map.on('dragstart', hideHereBadge);
+        // Cone is screen-space: re-render whenever the map bearing changes
+        map.on('rotate', scheduleHeadingRender);
+        map.on('rotateend', scheduleHeadingRender);
+        map.on('move', scheduleHeadingRender);
+
+        // Attach compass now (not only after first GPS fix) so heading
+        // state is ready whenever the marker appears.
+        initCompassSensor();
 
         // Auto-try GPS on load (works on localhost)
         tryGeolocation();
     }
 
-    // Device Orientation (Compass Heading) state
-    let deviceHeading = null;
+    // Device Orientation (Compass Heading) state — ONE world heading source.
+    // userHeadingDeg is compass-first; GPS heading is only a fallback when
+    // no compass exists yet and speed > 1 m/s. The cone is rendered in
+    // screen space as userHeadingDeg - map.getBearing().
+    let userHeadingDeg = null;
+    let smoothedHeadingDeg = null;
+    let lastRawHeadingDeg = null;
+    let lastConeDeg = null;
+    let headingRafPending = false;
     let compassListenerAttached = false;
+
+    const normalizeDeg = d => ((d % 360) + 360) % 360;
+    const shortestDeltaDeg = (from, to) => ((to - from + 540) % 360) - 180;
+
+    // Tilt-compensated heading from Euler angles (R = Rz·Rx·Ry), using the
+    // device axis that points screen-up for the current screen orientation.
+    function tiltCompensatedHeading(alphaDeg, betaDeg, gammaDeg) {
+        const a = alphaDeg * Math.PI / 180, b = betaDeg * Math.PI / 180, g = gammaDeg * Math.PI / 180;
+        const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
+        const xAxis = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg]; // device +X in earth frame (east, north)
+        const yAxis = [-sa * cb, ca * cb];                             // device +Y (screen-up in portrait)
+        const screenAngle = normalizeDeg((window.screen && screen.orientation) ? (screen.orientation.angle || 0) : 0);
+        let axis = yAxis;
+        if (screenAngle === 90) axis = xAxis;
+        else if (screenAngle === 180) axis = [-yAxis[0], -yAxis[1]];
+        else if (screenAngle === 270) axis = [-xAxis[0], -xAxis[1]];
+        return normalizeDeg(Math.atan2(axis[0], axis[1]) * 180 / Math.PI);
+    }
 
     function initCompassSensor() {
         if (compassListenerAttached) return;
@@ -6182,22 +6215,26 @@
 
         const handleOrientation = (e) => {
             let heading = null;
-            if (e.webkitCompassHeading !== undefined) {
-                // iOS Safari native compass
+            if (typeof e.webkitCompassHeading === 'number') {
+                // iOS Safari native compass heading
                 heading = e.webkitCompassHeading;
-            } else if (e.alpha !== null && e.absolute) {
-                // Android standard absolute orientation
-                heading = 360 - e.alpha;
-            } else if (e.alpha !== null) {
-                heading = 360 - e.alpha;
+            } else if (typeof e.alpha === 'number' && (e.absolute === true || e.type === 'deviceorientationabsolute')) {
+                // Android absolute only, tilt-compensated (never relative alpha)
+                heading = tiltCompensatedHeading(e.alpha, e.beta || 0, e.gamma || 0);
+            } else {
+                return; // relative-only orientation: no reliable heading, keep cone hidden
             }
             if (heading !== null && !isNaN(heading)) {
-                deviceHeading = (heading + 360) % 360;
-                updateUserBeamOrientation(deviceHeading);
+                lastRawHeadingDeg = normalizeDeg(heading);
+                setUserHeading(heading);
             }
         };
 
         if (window.DeviceOrientationEvent) {
+            // Android absolute stream: attach immediately (handler ignores
+            // relative-only events). iOS additionally needs the permission
+            // flow below for its webkitCompassHeading stream.
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
             // Check if iOS 13+ permission request is needed
             if (typeof DeviceOrientationEvent.requestPermission === 'function') {
                 // Will be triggered on first user touch/tap
@@ -6216,33 +6253,85 @@
                 };
                 window.addEventListener('click', requestIOSPermission, { once: true });
                 window.addEventListener('touchend', requestIOSPermission, { once: true });
-            } else {
-                // Android & modern mobile browsers
-                window.addEventListener('deviceorientationabsolute', handleOrientation, true);
-                window.addEventListener('deviceorientation', handleOrientation, true);
             }
         }
     }
 
-    function updateUserBeamOrientation(angle) {
-        if (!userMarker) return;
+    // Circular-smoothed world heading; renders via rAF so rotate/move
+    // bursts don't thrash layout.
+    function setUserHeading(worldDeg, instant = false) {
+        if (worldDeg === null || worldDeg === undefined || isNaN(worldDeg)) return;
+        const w = normalizeDeg(worldDeg);
+        if (instant || smoothedHeadingDeg === null) smoothedHeadingDeg = w;
+        else smoothedHeadingDeg = normalizeDeg(smoothedHeadingDeg + shortestDeltaDeg(smoothedHeadingDeg, w) * 0.25);
+        userHeadingDeg = smoothedHeadingDeg;
+        scheduleHeadingRender();
+    }
+
+    function scheduleHeadingRender() {
+        if (headingRafPending) return;
+        headingRafPending = true;
+        requestAnimationFrame(() => { headingRafPending = false; renderHeadingCone(); });
+    }
+
+    function updateHeadingDebug(coneDeg) {
+        if (new URLSearchParams(window.location.search).get('debug') !== '1') return;
+        let el = document.getElementById('headingDebug');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'headingDebug';
+            el.style.cssText = 'position:fixed;top:12px;left:12px;z-index:9999;background:#fff;color:#111;font:12px monospace;padding:8px 10px;border:1px solid #999;border-radius:6px;pointer-events:none;white-space:pre-line';
+            document.body.appendChild(el);
+        }
+        el.textContent = `raw ${lastRawHeadingDeg === null ? '--' : Math.round(lastRawHeadingDeg)}°\nuser ${userHeadingDeg === null ? '--' : Math.round(userHeadingDeg)}°\nbearing ${Math.round(map.getBearing() || 0)}°\ncone ${Math.round(coneDeg)}°`;
+    }
+
+    // THE cone rule: screen-space angle = world heading − map bearing.
+    // 3° deadband stops jitter/spinning around the 359°/1° seam.
+    function renderHeadingCone(force = false) {
+        if (userHeadingDeg === null || !userMarker || !map) return;
+        const coneDeg = normalizeDeg(userHeadingDeg - (map.getBearing() || 0));
+        if (!force && lastConeDeg !== null && Math.abs(shortestDeltaDeg(lastConeDeg, coneDeg)) < 3) {
+            updateHeadingDebug(coneDeg);
+            return;
+        }
+        lastConeDeg = coneDeg;
         const el = userMarker.getElement();
         const beam = el?.querySelector('.user-beam');
         const arrow = el?.querySelector('.user-arrow');
-        const rot = `rotate(${Math.round(angle)}deg)`;
+        const rot = `rotate(${Math.round(coneDeg)}deg)`;
         if (beam) beam.style.transform = rot;
         if (arrow) arrow.style.transform = `translateX(-50%) ${rot}`;
         const wrap = el?.querySelector('.user-pin-wrap');
         if (wrap && !wrap.classList.contains('has-bearing')) {
             wrap.classList.add('has-bearing');
         }
+        updateHeadingDebug(coneDeg);
     }
 
-    function placeUserMarker(lat, lng, bearing) {
+    function updateUserBeamOrientation(angle) {
+        setUserHeading(angle);
+    }
+
+    // Debug/test hook (?debug=1 overlay reads the same state)
+    window.__ustedHeading = {
+        setHeading: (deg) => { lastRawHeadingDeg = normalizeDeg(deg); setUserHeading(deg, true); },
+        render: () => renderHeadingCone(true),
+        getState: () => ({ userHeadingDeg, lastRawHeadingDeg, lastConeDeg, bearing: (typeof map !== 'undefined' && map) ? map.getBearing() : null, coneDeg: (userHeadingDeg === null || !map) ? null : normalizeDeg(userHeadingDeg - (map.getBearing() || 0)) })
+    };
+
+    function placeUserMarker(lat, lng, bearing, speedMps = null) {
         initCompassSensor();
-        const activeHeading = (bearing !== null && bearing !== undefined) ? bearing : deviceHeading;
+        // GPS/movement heading is ONLY a fallback before any compass heading
+        // exists, and only while actually moving (> 1 m/s). A compass
+        // heading is never overwritten by a stale GPS bearing.
+        if (userHeadingDeg === null && bearing !== null && bearing !== undefined && speedMps !== null && speedMps > 1) {
+            lastRawHeadingDeg = normalizeDeg(bearing);
+            setUserHeading(bearing, true);
+        }
+        const activeHeading = userHeadingDeg;
         const hasBearing = activeHeading !== null && activeHeading !== undefined;
-        const rot = hasBearing ? `rotate(${Math.round(activeHeading)}deg)` : 'none';
+        const rot = hasBearing ? `rotate(${Math.round(normalizeDeg(activeHeading - (map.getBearing() || 0)))}deg)` : 'none';
         
         if (!userMarker) {
             const el = document.createElement('div');
@@ -6280,7 +6369,7 @@
         } else {
             userMarker.setLngLat([lng, lat]);
             if (hasBearing) {
-                updateUserBeamOrientation(activeHeading);
+                renderHeadingCone();
             }
         }
     }
@@ -6601,7 +6690,7 @@
         if (destTitleEl) destTitleEl.textContent = destName || 'Destination';
 
         // Google Maps 3D Navigation Camera: 58° perspective pitch, zoom 18.5, auto-heading
-        const initialBearing = (userBearing !== null && userBearing !== undefined) ? userBearing : (deviceHeading || 0);
+        const initialBearing = (userHeadingDeg !== null && userHeadingDeg !== undefined) ? userHeadingDeg : ((userBearing !== null && userBearing !== undefined) ? userBearing : (map.getBearing() || 0));
         map.easeTo({
             center: [userLatLng.lng, userLatLng.lat],
             zoom: 18.5,
@@ -6618,7 +6707,7 @@
                 pos => {
                     const { latitude: lat, longitude: lng, heading } = pos.coords;
                     userLatLng = { lat, lng };
-                    placeUserMarker(lat, lng, heading);
+                    placeUserMarker(lat, lng, heading, pos.coords.speed);
                     liveNavUpdate(lat, lng);
                 },
                 err => console.warn('watchPosition notice:', err),
@@ -6697,7 +6786,7 @@
 
         // Smooth Google Maps camera easing (tracks heading and location at 58° tilt)
         if (map) {
-            const activeBearing = (userBearing !== null && userBearing !== undefined) ? userBearing : (deviceHeading || map.getBearing() || 0);
+            const activeBearing = (userHeadingDeg !== null && userHeadingDeg !== undefined) ? userHeadingDeg : ((userBearing !== null && userBearing !== undefined) ? userBearing : (map.getBearing() || 0));
             map.easeTo({
                 center: [lng, lat],
                 pitch: 58,

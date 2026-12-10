@@ -1759,6 +1759,10 @@ class IndoorNavigator {
     window.addEventListener('touchend', requestSensorPermissions, { once: true });
 
     // 1. Device Orientation (Compass)
+    // The cone lives inside layers.user in the plan, so it already rotates
+    // with the plan — never subtract a view rotation. Only corrections:
+    // building north offset (_meta.northOffsetDeg, default 0) and the
+    // screen-orientation angle. No two-finger twist on the indoor plan.
     if (typeof window !== 'undefined' && window.DeviceOrientationEvent) {
       window.addEventListener('deviceorientation', (e) => {
         let heading = null;
@@ -1771,8 +1775,12 @@ class IndoorNavigator {
         }
 
         if (heading !== null && !isNaN(heading)) {
+          this._rawHeadingDeg = heading;
+          const northOffset = Number((this.floorData && this.floorData._meta && this.floorData._meta.northOffsetDeg) || 0);
+          const screenAngle = (window.screen && screen.orientation) ? (screen.orientation.angle || 0) : 0;
+          const planDeg = (((heading - northOffset - screenAngle) % 360) + 360) % 360;
           this.deviceOrientationActive = true;
-          this.updateHeadingCone(heading);
+          this.updateHeadingCone(planDeg);
         }
       }, { passive: true });
     }

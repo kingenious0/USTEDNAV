@@ -9,6 +9,7 @@
     "imageWidth": 1040,
     "imageHeight": 870,
     "scaleMetersPerPixel": 0.05,
+    "northOffsetDeg": 0,
     "note": "X,Y coordinates are calibrated to the yellow door pills on the 1040x870 floor plan."
   },
 
