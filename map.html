@@ -5701,6 +5701,11 @@
         if (currentUIState === UI_STATE.ROUTE_PREVIEW) {
             setUIState(UI_STATE.IDLE);
             clearRouteLines();
+        } else if (previewRouteDrawn) {
+            // Closing a place card removes its auto-drawn preview route
+            clearRouteLines();
+            previewRouteDrawn = false;
+            precomputedRoute = null;
         }
     }
 
@@ -5736,6 +5741,7 @@
         selectedId = b.id;
         const cfg = TYPE_CFG[b.type] || TYPE_CFG.facility;
         _route.destLat = b.lat; _route.destLng = b.lng; _route.destName = b.name;
+        precomputeRouteTo(b.lat, b.lng, b.name);
 
         // 3D Cesium Bridge: sync camera if in 3D mode
         if (window.ViewControllerModule && window.ViewControllerModule.getMode() === '3D') {
@@ -5748,7 +5754,7 @@
         let meta = '';
         const origin = userLatLng || { lat: CAMPUS.lat, lng: CAMPUS.lng };
         const distToUser = haversine(origin.lat, origin.lng, b.lat, b.lng);
-        meta += metaRow('fa-location-dot', `<strong>${formatDist(distToUser)}</strong> away`);
+        meta += metaRow('fa-location-dot', `<span data-routed-eta><strong>${formatDist(distToUser)}</strong> away</span>`);
         
         if (b.hours)   meta += metaRow('fa-clock', b.hours);
         if (b.contact) meta += metaRow('fa-envelope', `<a href="mailto:${b.contact}">${b.contact}</a>`);
@@ -5775,7 +5781,7 @@
             ${renderRobIndoorPoll(b)}
             <div class="sheet-actions">
                 <button class="action-btn btn-dir" onclick="startRoute(${b.lat}, ${b.lng}, '${b.name.replace(/'/g,"\\'")}')">
-                    <i class="fas ${travelMode === 'driving' ? 'fa-car' : 'fa-person-walking'}"></i> ${travelMode === 'driving' ? 'Start Driving' : 'Start Walking'}
+                    <i class="fas fa-diamond-turn-right"></i> Directions
                 </button>
                 <button class="action-btn btn-share" onclick="shareLocation('${b.name.replace(/'/g,"\\'") }', ${b.lat}, ${b.lng})">
                     <i class="fas fa-share-nodes"></i> Share
@@ -5788,6 +5794,7 @@
         selectedId = b.id;
         const breadcrumb = formatServiceBreadcrumb(b, s);
         _route.destLat = b.lat; _route.destLng = b.lng; _route.destName = breadcrumb;
+        precomputeRouteTo(b.lat, b.lng, breadcrumb);
 
         // 3D Cesium Bridge: sync camera if in 3D mode
         if (window.ViewControllerModule && window.ViewControllerModule.getMode() === '3D') {
@@ -5800,7 +5807,7 @@
         let meta = '';
         const origin = userLatLng || { lat: CAMPUS.lat, lng: CAMPUS.lng };
         const distToUser = haversine(origin.lat, origin.lng, b.lat, b.lng);
-        meta += metaRow('fa-location-dot', `<strong>${formatDist(distToUser)}</strong> away`);
+        meta += metaRow('fa-location-dot', `<span data-routed-eta><strong>${formatDist(distToUser)}</strong> away</span>`);
 
         if (s.category) meta += metaRow('fa-layer-group', `<strong>Category:</strong> ${s.category}`);
         if (s.floor)    meta += metaRow('fa-stairs', `<strong>Floor:</strong> ${s.floor}`);
@@ -5838,7 +5845,7 @@
             </div>
             <div class="sheet-actions">
                 <button class="action-btn btn-dir" onclick="startRoute(${b.lat}, ${b.lng}, '${breadcrumb.replace(/'/g,"\\'")}')">
-                    <i class="fas ${travelMode === 'driving' ? 'fa-car' : 'fa-person-walking'}"></i> ${travelMode === 'driving' ? 'Start Driving' : 'Start Walking'}
+                    <i class="fas fa-diamond-turn-right"></i> Directions
                 </button>
                 <button class="action-btn btn-share" onclick="shareLocation('${breadcrumb.replace(/'/g,"\\'") }', ${b.lat}, ${b.lng})">
                     <i class="fas fa-share-nodes"></i> Share
@@ -5854,6 +5861,7 @@
         _route.destLat = b.lat;
         _route.destLng = b.lng;
         _route.destName = breadcrumb;
+        precomputeRouteTo(b.lat, b.lng, breadcrumb);
 
         // 3D Cesium Bridge: sync camera if in 3D mode
         if (window.ViewControllerModule && window.ViewControllerModule.getMode() === '3D') {
@@ -5867,7 +5875,7 @@
         let meta = '';
         const origin = userLatLng || { lat: CAMPUS.lat, lng: CAMPUS.lng };
         const distToUser = haversine(origin.lat, origin.lng, b.lat, b.lng);
-        meta += metaRow('fa-location-dot', `<strong>${formatDist(distToUser)}</strong> away`);
+        meta += metaRow('fa-location-dot', `<span data-routed-eta><strong>${formatDist(distToUser)}</strong> away</span>`);
         meta += metaRow('fa-building', `<strong>Building:</strong> ${b.name}`);
         if (person.location?.status !== 'building_only') {
             if (person.location?.floor !== undefined && person.location?.floor !== null && person.location?.floor !== '') {
@@ -5906,11 +5914,11 @@
         const targetBuildingName = b ? (b.shortName || b.name) : 'Building';
         let btnIcon, btnLabel;
         if (isBuildingOnly) {
-            btnIcon = travelMode === 'driving' ? 'fa-car' : 'fa-compass';
-            btnLabel = travelMode === 'driving' ? `Drive to ${targetBuildingName}` : `Go to ${targetBuildingName}`;
+            btnIcon = 'fa-diamond-turn-right';
+            btnLabel = 'Directions';
         } else {
-            btnIcon = travelMode === 'driving' ? 'fa-car' : 'fa-person-walking';
-            btnLabel = travelMode === 'driving' ? 'Start Driving' : 'Start Walking';
+            btnIcon = 'fa-diamond-turn-right';
+            btnLabel = 'Directions';
         }
 
         openSheet(`
@@ -5950,6 +5958,7 @@
         selectedId = b.id;
         const breadcrumb = formatRoomBreadcrumb(b, r);
         _route.destLat = b.lat; _route.destLng = b.lng; _route.destName = breadcrumb;
+        precomputeRouteTo(b.lat, b.lng, breadcrumb);
 
         // 3D Cesium Bridge: sync camera if in 3D mode
         if (window.ViewControllerModule && window.ViewControllerModule.getMode() === '3D') {
@@ -5962,7 +5971,7 @@
         let meta = '';
         const origin = userLatLng || { lat: CAMPUS.lat, lng: CAMPUS.lng };
         const distToUser = haversine(origin.lat, origin.lng, b.lat, b.lng);
-        meta += metaRow('fa-location-dot', `<strong>${formatDist(distToUser)}</strong> away`);
+        meta += metaRow('fa-location-dot', `<span data-routed-eta><strong>${formatDist(distToUser)}</strong> away</span>`);
 
         const floorStr = r.floor ? (r.floor.toLowerCase().includes('floor') ? r.floor : r.floor + ' Floor') : 'Ground Floor';
         const roomStr = formatRoomNumber(r.number);
@@ -6004,7 +6013,7 @@
             ${renderRobIndoorPoll(b)}
             <div class="sheet-actions">
                 <button class="action-btn btn-dir" onclick="startRoute(${b.lat}, ${b.lng}, '${breadcrumb.replace(/'/g, "\\'")}')">
-                    <i class="fas ${travelMode === 'driving' ? 'fa-car' : 'fa-person-walking'}"></i> ${travelMode === 'driving' ? 'Start Driving' : 'Start Walking'}
+                    <i class="fas fa-diamond-turn-right"></i> Directions
                 </button>
                 <button class="action-btn btn-share" onclick="shareLocation('${breadcrumb.replace(/'/g, "\\'")}', ${b.lat}, ${b.lng})">
                     <i class="fas fa-share-nodes"></i> Share
@@ -6018,19 +6027,16 @@
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active','active-car'));
         btn.classList.add(mode === 'driving' ? 'active-car' : 'active');
 
-        // Dynamically update the action button in the active bottom sheet
+        // Card primary action is always Directions (preview sheet owns
+        // the single Start Walking/Driving button)
         const dirBtn = document.querySelector('.sheet-actions .action-btn.btn-dir');
         if (dirBtn) {
-            const isDriving = mode === 'driving';
-            const iconClass = isDriving ? 'fa-car' : 'fa-person-walking';
-            const currentText = dirBtn.textContent.trim();
+            dirBtn.innerHTML = `<i class="fas fa-diamond-turn-right"></i> Directions`;
+        }
 
-            if (/^(Go to|Drive to)\s+(.+)$/i.test(currentText)) {
-                const dest = currentText.replace(/^(Go to|Drive to)\s+/i, '');
-                dirBtn.innerHTML = `<i class="fas ${isDriving ? 'fa-car' : 'fa-compass'}"></i> ${isDriving ? 'Drive to ' : 'Go to '}${dest}`;
-            } else {
-                dirBtn.innerHTML = `<i class="fas ${iconClass}"></i> ${isDriving ? 'Start Driving' : 'Start Walking'}`;
-            }
+        // Recompute routed ETA/line for the new mode if a place is open
+        if (_route.destLat && _route.destLng) {
+            precomputeRouteTo(_route.destLat, _route.destLng, _route.destName);
         }
     }
 
@@ -6492,18 +6498,20 @@
         totalDist: 0
     };
 
-    async function startRoute(destLat, destLng, destName) {
-        clearRouteLines();
-        stopLiveNav();
-        _route.destLat = destLat; _route.destLng = destLng; _route.destName = destName;
-        _route.steps = [];
-        _route.geometry = null;
-        const hasGPS = !!userLatLng;
+    // Precomputed route cache: filled when a destination is selected
+    // (GPS active) so tapping Directions opens the preview instantly.
+    let precomputedRoute = null;
+    let precomputeToken = 0;
+    let previewRouteDrawn = false;
+
+    function routeCacheKey(destLat, destLng) {
+        return `${destLat.toFixed(6)},${destLng.toFixed(6)},${travelMode}`;
+    }
+
+    // Pure route computation (Mapbox -> offline -> OSRM, entrance-anchored).
+    // No sheet, camera, or UI-state side effects.
+    async function computeRouteData(destLat, destLng, destName) {
         const origin = userLatLng || { lat: CAMPUS.lat, lng: CAMPUS.lng };
-        const modeLabel = travelMode === 'driving' ? 'driving' : 'walking';
-        
-        openSheet(`<div class="loading-state"><div class="spin"></div><p>Finding shortest ${modeLabel} route to <strong>${destName}</strong>…</p></div>`);
-        promptInstallAfterAction();
 
         // Check if destination matches a known building for entrance & landmark anchoring
         const destBuilding = buildingsData.find(b =>
@@ -6634,15 +6642,12 @@
             }
         }
 
-        if (!routeData) {
-            showToast('Unable to find a connected walking route on the campus network.');
-            closeSheet();
-            setUIState(UI_STATE.IDLE);
-            return;
-        }
+        return routeData;
+    }
 
-        // SUCCESS: Route found
-        const { distance, duration, geometry, steps, isOffline } = routeData;
+    // Draw a computed route + destination pin and fit it in view.
+    function drawRouteData(routeData, destLat, destLng, destName) {
+        const { geometry, steps } = routeData;
         _route.steps = steps;
         _route.geometry = geometry;
 
@@ -6691,7 +6696,11 @@
         // Zoom to route
         const bounds = geometry.coordinates.reduce((acc, coord) => acc.extend(coord), new mapboxgl.LngLatBounds(geometry.coordinates[0], geometry.coordinates[0]));
         map.fitBounds(bounds, { padding: 80 });
+    }
 
+    // Route Preview sheet: the ONE place live navigation is started.
+    function showRoutePreviewSheet(destName, routeData) {
+        const { distance, duration, steps, isOffline } = routeData;
         const stepsHtml = steps.map((s, i) => {
             const manIcon = getManeuverIcon(s.maneuver.type, s.maneuver.modifier);
             const dist = s.distance > 0 ? `<span style="color:var(--muted);margin-left:auto;font-size:11px">${formatDist(s.distance)}</span>` : '';
@@ -6726,7 +6735,7 @@
                 ${steps.length ? `<div class="steps-list" id="stepsList" style="max-height: 180px; overflow-y: auto;">${stepsHtml}</div>` : ''}
                 <div class="sheet-actions">
                     <button class="action-btn btn-dir" onclick="beginLiveNav()">
-                        <i class="fas fa-location-arrow"></i> Start Walking
+                        ${travelMode === 'driving' ? '<i class="fas fa-car"></i> Start Driving' : '<i class="fas fa-location-arrow"></i> Start Walking'}
                     </button>
                     <button class="action-btn btn-share" onclick="clearRoute()">
                         <i class="fas fa-xmark"></i> Clear
@@ -6737,6 +6746,59 @@
 
         // Enter ROUTE_PREVIEW state (hides category pills, elevates floating controls)
         setUIState(UI_STATE.ROUTE_PREVIEW);
+    }
+
+    // Directions button on the Place Details card: opens the Route
+    // Preview sheet (reusing the precomputed route when available).
+    async function startRoute(destLat, destLng, destName) {
+        clearRouteLines();
+        stopLiveNav();
+        previewRouteDrawn = false;
+        _route.destLat = destLat; _route.destLng = destLng; _route.destName = destName;
+        _route.steps = [];
+        _route.geometry = null;
+        const key = routeCacheKey(destLat, destLng);
+        if (precomputedRoute && precomputedRoute.key === key) {
+            drawRouteData(precomputedRoute.data, destLat, destLng, destName);
+            showRoutePreviewSheet(destName, precomputedRoute.data);
+            return;
+        }
+        const modeLabel = travelMode === 'driving' ? 'driving' : 'walking';
+        openSheet(`<div class="loading-state"><div class="spin"></div><p>Finding shortest ${modeLabel} route to <strong>${destName}</strong>…</p></div>`);
+        promptInstallAfterAction();
+        const routeData = await computeRouteData(destLat, destLng, destName);
+        if (!routeData) {
+            showToast('Unable to find a connected walking route on the campus network.');
+            closeSheet();
+            setUIState(UI_STATE.IDLE);
+            return;
+        }
+        precomputedRoute = { key, destLat, destLng, destName, mode: travelMode, data: routeData };
+        drawRouteData(routeData, destLat, destLng, destName);
+        showRoutePreviewSheet(destName, routeData);
+    }
+
+    // Auto-compute on destination select (GPS active only): draw the
+    // route + fit user/destination, and swap the card's straight-line
+    // "273 m away" for the real routed "5 min • 393 m".
+    async function precomputeRouteTo(destLat, destLng, destName) {
+        if (!userLatLng) return;
+        if (typeof navState !== 'undefined' && navState && navState.active) return;
+        const key = routeCacheKey(destLat, destLng);
+        const token = ++precomputeToken;
+        let data = (precomputedRoute && precomputedRoute.key === key) ? precomputedRoute.data : null;
+        if (!data) {
+            data = await computeRouteData(destLat, destLng, destName);
+            if (!data || token !== precomputeToken) return;
+            precomputedRoute = { key, destLat, destLng, destName, mode: travelMode, data };
+        }
+        _route.destLat = destLat; _route.destLng = destLng; _route.destName = destName;
+        drawRouteData(data, destLat, destLng, destName);
+        previewRouteDrawn = true;
+        const eta = `${Math.ceil(data.duration / 60)} min • ${formatDist(data.distance)}`;
+        document.querySelectorAll('[data-routed-eta]').forEach(el => {
+            el.innerHTML = `<strong>${eta}</strong>`;
+        });
     }
 
     // ── LIVE NAVIGATION ENGINE ─────────────────
@@ -7011,6 +7073,8 @@
     document.getElementById('navStopBtn').addEventListener('click', stopNavigation);
 
     function clearRoute() {
+        precomputedRoute = null;
+        previewRouteDrawn = false;
         clearRouteLines();
         closeSheet();
     }
