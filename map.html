@@ -5636,6 +5636,10 @@
             // Mobile: Bottom sheet only (without duplicate sidePanel)
             sheetContent.innerHTML = html;
             sheet.classList.add('open');
+            // Every new sheet opens collapsed (peek height) so the map and
+            // route stay visible; pull up on the handle to expand.
+            sheet.classList.remove('expanded');
+            document.body.classList.remove('sheet-expanded');
             document.body.classList.add('sheet-active');
             adRoot = sheetContent;
 
@@ -6693,9 +6697,20 @@
             .addTo(map);
         markers['dest'] = { marker: destMarker };
 
-        // Zoom to route
+        // Zoom to route — padded for the open sheet/panel so the whole
+        // route (user AND destination) stays in the VISIBLE map area,
+        // never hidden underneath the card.
         const bounds = geometry.coordinates.reduce((acc, coord) => acc.extend(coord), new mapboxgl.LngLatBounds(geometry.coordinates[0], geometry.coordinates[0]));
-        map.fitBounds(bounds, { padding: 80 });
+        let fitPadding = 80;
+        if (window.innerWidth < 768) {
+            const sheetEl = document.getElementById('sheet');
+            const sheetH = (sheetEl && sheetEl.classList.contains('open'))
+                ? Math.max(sheetEl.offsetHeight, window.innerHeight * 0.45) : 0;
+            fitPadding = { top: 124, right: 48, bottom: sheetH + 40, left: 48 };
+        } else if (typeof sidePanel !== 'undefined' && sidePanel && sidePanel.classList.contains('open')) {
+            fitPadding = { top: 90, right: 80, bottom: 60, left: 440 };
+        }
+        map.fitBounds(bounds, { padding: fitPadding });
     }
 
     // Route Preview sheet: the ONE place live navigation is started.
