@@ -216,7 +216,11 @@ class IndoorNavigator {
     if (!this.layers.category) return;
     this.layers.category.innerHTML = '';
 
-    if (cat === 'all') return;
+    if (cat === 'all') {
+      // Back to the whole floor (unless a route is being inspected)
+      if (!this.destinationId) this.fitToScreen(true);
+      return;
+    }
 
     let matches = [];
     let beaconColor = '#10b981';
@@ -281,11 +285,10 @@ class IndoorNavigator {
       this.layers.category.appendChild(g);
     });
 
-    if (ptsSvg.length > 0) {
-      const avgX = ptsSvg.reduce((sum, m) => sum + m.x, 0) / ptsSvg.length;
-      const avgY = ptsSvg.reduce((sum, m) => sum + m.y, 0) / ptsSvg.length;
-      this.flyToPoint(avgX, avgY, isExt ? 0.65 : 1.25);
-    }
+    // Frame ALL matching points (never a centroid fly-to at fixed scale:
+    // washrooms sit at the corners, so a centroid zoomed 2-3x past the
+    // whole-plan fit and pushed the edges off-screen).
+    if (ptsSvg.length > 0) this.fitToPoints(ptsSvg, true);
   }
 
   // ─── VOICE GUIDANCE (WEB SPEECH API) ──────────────────────────
@@ -2514,6 +2517,57 @@ class IndoorNavigator {
 
   // Auto-fit to the active route's bounds, reserving space for the UI:
   // desktop side panel (when open) / mobile bottom sheet + search rail.
+  // Fit a set of display-space points into the padded viewport area
+  // (same chrome reservations as fitToRoute) so every point stays visible.
+  fitToPoints(pts, animated = true) {
+    if (!pts || !pts.length || !this.viewportEl) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    pts.forEach(p => {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    });
+    const W = (this.plan && this.plan.W) || 1040;
+    const pad = 0.05 * W;
+    minX -= pad; maxX += pad; minY -= pad; maxY += pad;
+    const bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+
+    const vpW = this.viewportEl.clientWidth || window.innerWidth;
+    const vpH = this.viewportEl.clientHeight || window.innerHeight;
+    const wide = window.innerWidth >= 900;
+
+    let padL, padR, padT, padB;
+    if (wide) {
+      padL = 16; padR = 84; padT = 118; padB = 28; // search + tabs reserved
+    } else {
+      padL = 14; padR = 64; padT = 76;
+      const sheet = this.detailSheet;
+      padB = (sheet && sheet.classList.contains('open')) ? Math.max(32, sheet.offsetHeight + 8) : 40;
+    }
+
+    const availW = Math.max(80, vpW - padL - padR);
+    const availH = Math.max(80, vpH - padT - padB);
+    let scale = Math.min(availW / bw, availH / bh);
+    if (this.plan && this.plan.bounds) {
+      const pb = this.plan.bounds;
+      const wholeFit = Math.min(availW / pb.w, availH / pb.h);
+      scale = Math.min(scale, wholeFit * 2.2); // readable zoom-in, never off-plan
+    }
+    scale = Math.max(this.minScale, Math.min(this.maxScale, scale));
+
+    const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
+    const targetX = (padL + availW / 2) - scale * centerX;
+    const targetY = (padT + availH / 2) - scale * centerY;
+
+    if (animated) {
+      this.animateTo(scale, targetX, targetY);
+    } else {
+      this.scale = scale;
+      this.translateX = targetX;
+      this.translateY = targetY;
+      this.updateTransform();
+    }
+  }
+
   fitToRoute(animated = true) {
     if (!this.activeRoute || !this.activeRoute.path || !this.viewportEl) return;
     const pts = this.activeRoute.path
