@@ -1923,6 +1923,20 @@ class IndoorNavigator {
     this.setUserPosition(coords.x, coords.y, 0);
   }
 
+  // Seam for a future external position source (e.g. native Wi-Fi
+  // fingerprinting under Capacitor). Stores the latest fix only;
+  // the web QR+PDR pipeline is unchanged until a matcher exists.
+  setExternalPosition(pos) {
+    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return;
+    this._externalPosition = {
+      source: pos.source || 'external',
+      x: pos.x,
+      y: pos.y,
+      accuracyM: (typeof pos.accuracyM === 'number') ? pos.accuracyM : null,
+      ts: (typeof pos.ts === 'number') ? pos.ts : Date.now()
+    };
+  }
+
   setUserPosition(x, y, heading = null) {
     this.userPosition = { x, y };
     if (this.userMarkerEl) {
