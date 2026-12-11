@@ -274,18 +274,32 @@
       'apikey': cfg.key,
       'Authorization': 'Bearer ' + cfg.key,
       'Content-Type': 'application/json',
-      'Prefer': 'resolution=merge-duplicates,return=minimal'
+      'Prefer': 'return=minimal'
     };
     if (cfg.schema) {
       headers['Accept-Profile'] = cfg.schema;
       headers['Content-Profile'] = cfg.schema;
     }
-    var res = await fetch(cfg.url + '/rest/v1/food_votes?on_conflict=device_id', {
+    // Plain INSERT first. (Postgres RLS rejects INSERT..ON CONFLICT
+    // DO UPDATE here — 401 even for brand-new rows — while plain
+    // INSERT and a follow-up PATCH both pass the policies.)
+    var res = await fetch(cfg.url + '/rest/v1/food_votes', {
       method: 'POST',
       headers: headers,
       body: JSON.stringify([row]),
       keepalive: true
     });
+    if (res.status === 409) {
+      // Device already voted: update its row in place
+      var patch = await fetch(cfg.url + '/rest/v1/food_votes?device_id=eq.' + encodeURIComponent(row.device_id), {
+        method: 'PATCH',
+        headers: headers,
+        body: JSON.stringify(row),
+        keepalive: true
+      });
+      if (!patch.ok) throw new Error('food_votes update failed (' + patch.status + ')');
+      return true;
+    }
     if (!res.ok) throw new Error('food_votes write failed (' + res.status + ')');
     return true;
   }
@@ -308,7 +322,7 @@
     var pending = readPending();
     if (!pending) return;
     var attempts = Number(pending.attempts) || 0;
-    if (attempts >= 3) return;
+    if (attempts >= 10) return;
     try {
       await writeVoteRow(pending.row);
       lsRemove(KEYS.pending);

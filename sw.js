@@ -15,7 +15,7 @@ try {
     // Graceful fallback when offline
 }
 
-const CACHE_NAME  = 'ustednav-v1.7.10';
+const CACHE_NAME  = 'ustednav-v1.7.11';
 const TILE_CACHE  = 'ustednav-tiles-v1';
 
 // App shell and Studio admin files to precache on install
