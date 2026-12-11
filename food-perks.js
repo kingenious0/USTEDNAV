@@ -25,14 +25,16 @@
   var TOAST_TEXT = "Locked in! We're onboarding the top-voted canteen vendors for next week's free token drop.";
   var APK_URL = '/download/ustednav.apk';
 
+  // v2 keys: this is a FRESH launch — state from the old experiment
+  // (submitted/dismissed/cooldowns under the v1 keys) is ignored.
   var KEYS = {
     group: 'ustednav_food_ab_group',
-    dismissCount: 'ustednav_food_dismiss_count',
-    lastShownAt: 'ustednav_food_last_shown_at',
-    lastOpenedAt: 'ustednav_food_last_opened_at',
-    lastDismissedAt: 'ustednav_food_last_dismissed_at',
-    hasSubmitted: 'ustednav_food_has_submitted',
-    pick: 'ustednav_food_pick',
+    dismissCount: 'ustednav_food_v2_dismiss_count',
+    lastShownAt: 'ustednav_food_v2_last_shown_at',
+    lastOpenedAt: 'ustednav_food_v2_last_opened_at',
+    lastDismissedAt: 'ustednav_food_v2_last_dismissed_at',
+    hasSubmitted: 'ustednav_food_v2_has_submitted',
+    pick: 'ustednav_food_v2_pick',
     pending: 'ustednav_food_pending',
     deviceId: 'ustednav_device_id',
     downloaded: 'ustednav_android_downloaded'
@@ -107,9 +109,8 @@
 
   var abGroup = resolveGroup();
   if (isDebug) root.USTED_FOOD_AB_GROUP_OVERRIDE = abGroup;
-  // Index is a permanent fixture for everyone; the map docked tab
-  // stays pill-group only (experiment exposure lives on the map).
-  var canUseFood = storageOK && (detectPage() === 'index' || abGroup === 'pill_group');
+  // No A/B anymore: the fixture/dock is for EVERYONE on both pages.
+  var canUseFood = storageOK;
 
   function detectPage() {
     var path = String(loc.pathname || '').toLowerCase();
@@ -502,29 +503,10 @@
 
   function eligibleNow() {
     if (!canUseFood || state.dismissed) return false;
-    // Submitted = filled it in once -> never show again (both pages)
+    // FIXED fixture/dock: the ONLY thing that removes it is the user
+    // clicking through and ANSWERING (submitting) the picker.
+    // No A/B, no meal windows, no dismiss/cooldown/48h gates.
     if (hasSubmitted()) return false;
-    if (getDismissCount() >= 2) return false;
-    if (isDebug) return true;
-
-    // Dismissed once -> come back after 24h (twice = permanent above)
-    var dismissCount = getDismissCount();
-    if (dismissCount === 1) {
-      var lastDismiss = parseInt(lsGet(KEYS.lastDismissedAt) || '', 10);
-      if (!isNaN(lastDismiss) && Date.now() - lastDismiss < 24 * 60 * 60 * 1000) return false;
-    }
-
-    if (PAGE === 'index') {
-      // Fixed fixture on the landing page: no meal-window / 48h gates.
-      // Opened-but-not-submitted simply reappears on the next visit.
-      return true;
-    }
-
-    // Map docked tab: meal windows only, and if the user opened the
-    // picker without submitting, it returns after a 1h cooldown.
-    if (!isMealNow()) return false;
-    var opened = parseInt(lsGet(KEYS.lastOpenedAt) || '', 10);
-    if (!isNaN(opened) && Date.now() - opened < 60 * 60 * 1000) return false;
     return true;
   }
 
@@ -1009,11 +991,10 @@
       var dock = doc.createElement('div');
       dock.className = 'food-dock-tab';
       dock.appendChild(pillMain);
-      dock.appendChild(pillDismiss);
+      // No dismiss button: the fixture only leaves after answering
       pillWrap.appendChild(dock);
     } else {
       pill.appendChild(pillMain);
-      pill.appendChild(pillDismiss);
       pillWrap.appendChild(pill);
     }
     host.appendChild(pillWrap);
@@ -1265,22 +1246,22 @@
 
   function startFood() {
     if (state.started || !canUseFood) return;
-    if (state.dismissed || hasSubmitted() || getDismissCount() >= 2) return;
+    if (state.dismissed || hasSubmitted()) return;
     if (!eligibleNow()) return;
     buildFoodDom();
     if (!pillWrap) return;
     state.started = true;
     state.lastSearchActive = PAGE === 'map' ? mapSearchActive() : false;
     observeState();
-    root.setTimeout(function () {
-      state.triggerReady = true;
-      reconcile();
-      if (PAGE === 'map') {
-        // Re-place after Mapbox controls (attribution/logo) finish settling.
-        root.setTimeout(reconcile, 1200);
-        root.setTimeout(reconcile, 3000);
-      }
-    }, 3000);
+    // FIXED means fixed: visible immediately on load — no launch delay,
+    // no meal-window timing. (Map retries below just re-check blockers
+    // while Mapbox controls settle.)
+    state.triggerReady = true;
+    reconcile();
+    if (PAGE === 'map') {
+      root.setTimeout(reconcile, 1200);
+      root.setTimeout(reconcile, 3000);
+    }
   }
 
   function init() {
