@@ -29,6 +29,8 @@
     group: 'ustednav_food_ab_group',
     dismissCount: 'ustednav_food_dismiss_count',
     lastShownAt: 'ustednav_food_last_shown_at',
+    lastOpenedAt: 'ustednav_food_last_opened_at',
+    lastDismissedAt: 'ustednav_food_last_dismissed_at',
     hasSubmitted: 'ustednav_food_has_submitted',
     pick: 'ustednav_food_pick',
     pending: 'ustednav_food_pending',
@@ -105,7 +107,9 @@
 
   var abGroup = resolveGroup();
   if (isDebug) root.USTED_FOOD_AB_GROUP_OVERRIDE = abGroup;
-  var canUseFood = storageOK && abGroup === 'pill_group';
+  // Index is a permanent fixture for everyone; the map docked tab
+  // stays pill-group only (experiment exposure lives on the map).
+  var canUseFood = storageOK && (detectPage() === 'index' || abGroup === 'pill_group');
 
   function detectPage() {
     var path = String(loc.pathname || '').toLowerCase();
@@ -498,13 +502,29 @@
 
   function eligibleNow() {
     if (!canUseFood || state.dismissed) return false;
+    // Submitted = filled it in once -> never show again (both pages)
     if (hasSubmitted()) return false;
     if (getDismissCount() >= 2) return false;
-    if (!isDebug) {
-      if (!isMealNow()) return false;
-      var last = parseInt(lsGet(KEYS.lastShownAt) || '', 10);
-      if (!isNaN(last) && Date.now() - last < 48 * 60 * 60 * 1000) return false;
+    if (isDebug) return true;
+
+    // Dismissed once -> come back after 24h (twice = permanent above)
+    var dismissCount = getDismissCount();
+    if (dismissCount === 1) {
+      var lastDismiss = parseInt(lsGet(KEYS.lastDismissedAt) || '', 10);
+      if (!isNaN(lastDismiss) && Date.now() - lastDismiss < 24 * 60 * 60 * 1000) return false;
     }
+
+    if (PAGE === 'index') {
+      // Fixed fixture on the landing page: no meal-window / 48h gates.
+      // Opened-but-not-submitted simply reappears on the next visit.
+      return true;
+    }
+
+    // Map docked tab: meal windows only, and if the user opened the
+    // picker without submitting, it returns after a 1h cooldown.
+    if (!isMealNow()) return false;
+    var opened = parseInt(lsGet(KEYS.lastOpenedAt) || '', 10);
+    if (!isNaN(opened) && Date.now() - opened < 60 * 60 * 1000) return false;
     return true;
   }
 
@@ -717,22 +737,8 @@
     if (isBlocked()) { hidePill(); return; }
 
     if (PAGE === 'map') {
-      var placement = findMapPlacement();
-      if (!placement) {
-        hidePill();
-        // Controls (e.g. Mapbox attribution) may still be settling; retry
-        // for a bounded window rather than giving up on this page load.
-        var now = Date.now();
-        if (!state.placementFailSince) state.placementFailSince = now;
-        if (now - state.placementFailSince < 15000 && !state.placementRetryTimer) {
-          state.placementRetryTimer = root.setTimeout(function () {
-            state.placementRetryTimer = null;
-            reconcile();
-          }, 700);
-        }
-        return;
-      }
-      applyMapPlacement(placement);
+      // Docked edge tab: fixed to the left edge by CSS, so it never
+      // collides with map controls and needs no bottom placement.
     } else {
       updateIndexStack();
     }
@@ -744,6 +750,7 @@
     state.dismissed = true;
     var next = getDismissCount() + 1;
     lsSet(KEYS.dismissCount, String(next));
+    lsSet(KEYS.lastDismissedAt, String(Date.now()));
     lsSet(KEYS.lastShownAt, String(Date.now()));
     hidePillNow();
     safeGtag('food_pill_dismissed', { ab_group: abGroup, dismiss_count: next, page: PAGE });
@@ -855,6 +862,7 @@
     if (!backdropEl) return;
     if (state.sheetHideTimer) { root.clearTimeout(state.sheetHideTimer); state.sheetHideTimer = null; }
     lastFocused = doc.activeElement;
+    lsSet(KEYS.lastOpenedAt, String(Date.now()));
     safeGtag('food_pill_opened', { ab_group: abGroup, page: PAGE });
     backdropEl.hidden = false;
     state.sheetOpen = true;
@@ -902,6 +910,7 @@
     };
     lsSet(KEYS.pick, JSON.stringify(pick));
     lsSet(KEYS.hasSubmitted, 'true');
+    lsSet(KEYS.lastOpenedAt, '');
     closeSheet(false);
     state.dismissed = true;
     hidePillNow();
@@ -982,9 +991,31 @@
       dismissPill();
     });
 
-    pill.appendChild(pillMain);
-    pill.appendChild(pillDismiss);
-    pillWrap.appendChild(pill);
+    if (PAGE === 'map') {
+      // Edge-docked tab: peeks from the left edge, out of navigation's way
+      pillWrap.classList.add('food-dock-wrap');
+      pillMain.className = 'food-dock-main';
+      pillMain.innerHTML = '';
+      var dockEmoji = doc.createElement('span');
+      dockEmoji.className = 'food-dock-emoji';
+      dockEmoji.textContent = '🍛';
+      dockEmoji.setAttribute('aria-hidden', 'true');
+      var dockLabel = doc.createElement('span');
+      dockLabel.className = 'food-dock-label';
+      dockLabel.textContent = 'Hungry?';
+      pillMain.appendChild(dockEmoji);
+      pillMain.appendChild(dockLabel);
+      pillDismiss.className = 'food-dock-dismiss';
+      var dock = doc.createElement('div');
+      dock.className = 'food-dock-tab';
+      dock.appendChild(pillMain);
+      dock.appendChild(pillDismiss);
+      pillWrap.appendChild(dock);
+    } else {
+      pill.appendChild(pillMain);
+      pill.appendChild(pillDismiss);
+      pillWrap.appendChild(pill);
+    }
     host.appendChild(pillWrap);
 
     backdropEl = doc.createElement('div');
