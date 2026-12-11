@@ -973,30 +973,25 @@
       dismissPill();
     });
 
-    if (PAGE === 'map') {
-      // Edge-docked tab: peeks from the left edge, out of navigation's way
-      pillWrap.classList.add('food-dock-wrap');
-      pillMain.className = 'food-dock-main';
-      pillMain.innerHTML = '';
-      var dockEmoji = doc.createElement('span');
-      dockEmoji.className = 'food-dock-emoji';
-      dockEmoji.textContent = '🍛';
-      dockEmoji.setAttribute('aria-hidden', 'true');
-      var dockLabel = doc.createElement('span');
-      dockLabel.className = 'food-dock-label';
-      dockLabel.textContent = 'Hungry?';
-      pillMain.appendChild(dockEmoji);
-      pillMain.appendChild(dockLabel);
-      pillDismiss.className = 'food-dock-dismiss';
-      var dock = doc.createElement('div');
-      dock.className = 'food-dock-tab';
-      dock.appendChild(pillMain);
-      // No dismiss button: the fixture only leaves after answering
-      pillWrap.appendChild(dock);
-    } else {
-      pill.appendChild(pillMain);
-      pillWrap.appendChild(pill);
-    }
+    // SAME edge-docked tab on BOTH pages (owner liked the map version):
+    // peeks from the left edge, out of the way, until answered.
+    pillWrap.classList.add('food-dock-wrap');
+    pillMain.className = 'food-dock-main';
+    pillMain.innerHTML = '';
+    var dockEmoji = doc.createElement('span');
+    dockEmoji.className = 'food-dock-emoji';
+    dockEmoji.textContent = '🍛';
+    dockEmoji.setAttribute('aria-hidden', 'true');
+    var dockLabel = doc.createElement('span');
+    dockLabel.className = 'food-dock-label';
+    dockLabel.textContent = 'Hungry?';
+    pillMain.appendChild(dockEmoji);
+    pillMain.appendChild(dockLabel);
+    var dock = doc.createElement('div');
+    dock.className = 'food-dock-tab';
+    dock.appendChild(pillMain);
+    // No dismiss button: the fixture only leaves after answering
+    pillWrap.appendChild(dock);
     host.appendChild(pillWrap);
 
     backdropEl = doc.createElement('div');

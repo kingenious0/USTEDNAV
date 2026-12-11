@@ -130,12 +130,16 @@
 .food-perks-root[data-page="index"] .food-pill-text { font-size: 15px; }
 .food-perks-root[data-page="index"] .food-pill-arrow { color: var(--fp-gold); }
 
-/* Map: edge-docked tab — peeks from the left edge, out of the way */
+/* Both pages: edge-docked tab — peeks from the left edge, out of the way */
+.food-perks-root[data-page="index"] .food-dock-wrap,
 .food-perks-root[data-page="map"] .food-dock-wrap {
   left: 0;
   top: 58%;
+  bottom: auto;
+  width: auto;
   transform: translateY(-50%) translateX(-8px);
 }
+.food-perks-root[data-page="index"] .food-dock-wrap.is-visible,
 .food-perks-root[data-page="map"] .food-dock-wrap.is-visible {
   transform: translateY(-50%) translateX(0);
 }
@@ -504,6 +508,6 @@ body.food-sheet-open { overflow: hidden !important; }
     transform: none;
   }
   .food-toast, .food-toast.is-visible { transform: translateX(-50%); }
-  .food-perks-root[data-page="map"] .food-dock-wrap,
-  .food-perks-root[data-page="map"] .food-dock-wrap.is-visible { transform: translateY(-50%); }
+  .food-perks-root .food-dock-wrap,
+  .food-perks-root .food-dock-wrap.is-visible { transform: translateY(-50%); }
 }
