@@ -15,7 +15,7 @@ try {
     // Graceful fallback when offline
 }
 
-const CACHE_NAME  = 'ustednav-v1.7.6';
+const CACHE_NAME  = 'ustednav-v1.7.7';
 const TILE_CACHE  = 'ustednav-tiles-v1';
 
 // App shell and Studio admin files to precache on install
@@ -58,6 +58,16 @@ const PRECACHE_ASSETS = [
     '/food-perks.css',
     './food-perks.js',
     '/food-perks.js',
+    './public/assets/WAKYE.jpg',
+    '/public/assets/WAKYE.jpg',
+    './public/assets/KENKEY%20N%20OKRO.jpg',
+    '/public/assets/KENKEY%20N%20OKRO.jpg',
+    './public/assets/FRIED%20YAM.jpg',
+    '/public/assets/FRIED%20YAM.jpg',
+    './public/assets/JOLLOF.jpg',
+    '/public/assets/JOLLOF.jpg',
+    './public/assets/INDOMIE-USTED.jpg',
+    '/public/assets/INDOMIE-USTED.jpg',
     './modules/telemetry.js',
     '/modules/telemetry.js',
     './modules/data-loader.js',

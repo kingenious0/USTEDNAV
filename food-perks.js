@@ -15,11 +15,11 @@
 
   var BASE_SPOTS = ['Inside Opoku Ware Hall Canteen', 'Atwima Canteen', 'Main Campus Canteen'];
   var MAINS = [
-    { category: 'Waakye', emoji: '🍚', extras: ['Free Egg', 'Extra Nne3ma (gari, talia, salad)'], spots: BASE_SPOTS },
-    { category: 'Kenkey', emoji: '🌽', extras: ['Free Okro Stew'], spots: BASE_SPOTS },
-    { category: 'Fried Yam', emoji: '🍟', extras: ['Free Sausage'], spots: BASE_SPOTS },
-    { category: 'Jollof', emoji: '🍛', extras: ['Free Egg', 'Free Sausage'], spots: BASE_SPOTS.concat(['Autonomy Hall Canteen']) },
-    { category: 'Indomie', emoji: '🍜', extras: ['Free Egg'], spots: BASE_SPOTS }
+    { category: 'Waakye', emoji: '🍚', img: 'public/assets/WAKYE.jpg', extras: ['Free Egg', 'Extra Nne3ma (gari, talia, salad)'], spots: BASE_SPOTS },
+    { category: 'Kenkey', emoji: '🌽', img: 'public/assets/KENKEY N OKRO.jpg', extras: ['Free Okro Stew'], spots: BASE_SPOTS },
+    { category: 'Fried Yam', emoji: '🍟', img: 'public/assets/FRIED YAM.jpg', extras: ['Free Sausage'], spots: BASE_SPOTS },
+    { category: 'Jollof', emoji: '🍛', img: 'public/assets/JOLLOF.jpg', extras: ['Free Egg', 'Free Sausage'], spots: BASE_SPOTS.concat(['Autonomy Hall Canteen']) },
+    { category: 'Indomie', emoji: '🍜', img: 'public/assets/INDOMIE-USTED.jpg', extras: ['Free Egg'], spots: BASE_SPOTS }
   ];
   var PILL_TEXT = '🍛 Hungry? Pick what free extra you want at the canteen next week →';
   var TOAST_TEXT = "Locked in! We're onboarding the top-voted canteen vendors for next week's free token drop.";
@@ -773,16 +773,36 @@
     return MAINS[0];
   }
 
+  // Real local food photo with the emoji kept behind it as a clean
+  // fallback (if the image is missing/fails, the emoji shows through).
+  function foodThumb(main, cls) {
+    var wrap = doc.createElement('span');
+    wrap.className = cls;
+    var em = doc.createElement('span');
+    em.className = cls + '-emoji';
+    em.textContent = main.emoji;
+    em.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(em);
+    if (main.img) {
+      var img = doc.createElement('img');
+      img.className = cls + '-img';
+      img.src = encodeURI(main.img);
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', function () { img.style.display = 'none'; });
+      wrap.appendChild(img);
+    }
+    return wrap;
+  }
+
   function renderStep2() {
     var main = findMain(state.category);
     if (!main) return;
     selectedChip.textContent = '';
-    var chipEmoji = doc.createElement('span');
-    chipEmoji.textContent = main.emoji;
-    chipEmoji.setAttribute('aria-hidden', 'true');
     var chipLabel = doc.createElement('span');
     chipLabel.textContent = main.category;
-    selectedChip.appendChild(chipEmoji);
+    selectedChip.appendChild(foodThumb(main, 'food-selected-thumb'));
     selectedChip.appendChild(chipLabel);
 
     if (main.extras.indexOf(state.freeExtra) === -1) state.freeExtra = main.extras[0];
@@ -1061,13 +1081,9 @@
       card.type = 'button';
       card.className = 'food-main-card' + (main.category === 'Indomie' ? ' is-wide' : '');
       card.dataset.category = main.category;
-      var cardEmoji = doc.createElement('span');
-      cardEmoji.className = 'food-main-emoji';
-      cardEmoji.textContent = main.emoji;
-      cardEmoji.setAttribute('aria-hidden', 'true');
       var cardLabel = doc.createElement('span');
       cardLabel.textContent = main.category;
-      card.appendChild(cardEmoji);
+      card.appendChild(foodThumb(main, 'food-main-thumb'));
       card.appendChild(cardLabel);
       card.addEventListener('click', function () {
         state.category = main.category;
