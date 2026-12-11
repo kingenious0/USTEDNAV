@@ -21,7 +21,7 @@
     { category: 'Jollof', emoji: '🍛', img: 'public/assets/JOLLOF.jpg', extras: ['Free Egg', 'Free Sausage'], spots: BASE_SPOTS.concat(['Autonomy Hall Canteen']) },
     { category: 'Indomie', emoji: '🍜', img: 'public/assets/INDOMIE-USTED.jpg', extras: ['Free Egg'], spots: BASE_SPOTS }
   ];
-  var PILL_TEXT = '🍛 Get FREE food extras next week — tap to pick yours →';
+  var PILL_TEXT = 'Free food extras next week — tap to pick yours →';
   var TOAST_TEXT = "Locked in! We're onboarding the top-voted canteen vendors for next week's free token drop.";
   var APK_URL = '/download/ustednav.apk';
 
@@ -998,14 +998,9 @@
     pillWrap.classList.add('food-dock-wrap');
     pillMain.className = 'food-dock-main';
     pillMain.innerHTML = '';
-    var dockEmoji = doc.createElement('span');
-    dockEmoji.className = 'food-dock-emoji';
-    dockEmoji.textContent = '🍛';
-    dockEmoji.setAttribute('aria-hidden', 'true');
     var dockLabel = doc.createElement('span');
     dockLabel.className = 'food-dock-label';
-    dockLabel.textContent = 'GET FREE FOOD EXTRAS NEXT WEEK!';
-    pillMain.appendChild(dockEmoji);
+    dockLabel.textContent = 'FREE FOOD EXTRAS!';
     pillMain.appendChild(dockLabel);
     var dock = doc.createElement('div');
     dock.className = 'food-dock-tab';

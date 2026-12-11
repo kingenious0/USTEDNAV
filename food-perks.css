@@ -153,7 +153,7 @@
   box-shadow: var(--fp-shadow);
   overflow: hidden;
 }
-.food-dock-main {
+.food-perks-root button.food-dock-main {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   display: flex;
@@ -170,7 +170,7 @@
   font-size: 15px;
 }
 .food-dock-emoji { font-size: 17px; line-height: 1; }
-.food-dock-label { letter-spacing: 0.04em; white-space: nowrap; font-size: 13px; }
+.food-dock-label { letter-spacing: 0.03em; white-space: nowrap; font-size: 15px; color: #171204; }
 .food-dock-dismiss {
   min-height: 44px;
   min-width: 44px;
