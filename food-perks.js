@@ -1063,6 +1063,13 @@
     }
     sheetEl.appendChild(progress);
 
+    // Short, punchy launch line — seen the moment the sheet opens,
+    // and still visible on Step 2 (sits above both steps).
+    var launchLine = doc.createElement('div');
+    launchLine.className = 'food-launch-line';
+    launchLine.textContent = 'Launching next week: free food extras!';
+    sheetEl.appendChild(launchLine);
+
     sheetTitle = doc.createElement('h2');
     sheetTitle.className = 'food-sheet-title';
     sheetTitle.id = 'foodSheetTitle';
