@@ -3975,6 +3975,24 @@
         return m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.round(m)+' m';
     }
 
+    // Human duration: "45 min" / "1 hr 20 min" / "2 hrs" / "2 days 6 hrs"
+    // (never raw thousands of minutes like "3245 min")
+    function formatDuration(totalMinutes) {
+        const mins = Math.max(1, Math.round(totalMinutes));
+        if (mins < 60) return `${mins} min`;
+        const days = Math.floor(mins / 1440);
+        const hrs = Math.floor((mins % 1440) / 60);
+        const remMins = mins % 60;
+        if (days > 0) {
+            return hrs > 0
+                ? `${days} day${days === 1 ? '' : 's'} ${hrs} hr${hrs === 1 ? '' : 's'}`
+                : `${days} day${days === 1 ? '' : 's'}`;
+        }
+        if (hrs === 1 && remMins === 0) return '1 hr';
+        return remMins > 0 ? `${hrs} hr${hrs === 1 ? '' : 's'} ${remMins} min` : `${hrs} hrs`;
+    }
+    function formatDurationSec(sec) { return formatDuration(sec / 60); }
+
     function haversine(lat1, lng1, lat2, lng2) {
         const R = 6371000;
         const dLat = (lat2-lat1)*Math.PI/180, dLng = (lng2-lng1)*Math.PI/180;
@@ -6743,7 +6761,7 @@
                         <span class="lbl">Distance</span>
                     </div>
                     <div class="route-card">
-                        <span class="val">${Math.ceil(duration/60)} min</span>
+                        <span class="val">${formatDurationSec(duration)}</span>
                         <span class="lbl">${timeLabel}</span>
                     </div>
                 </div>
@@ -6808,9 +6826,15 @@
             precomputedRoute = { key, destLat, destLng, destName, mode: travelMode, data };
         }
         _route.destLat = destLat; _route.destLng = destLng; _route.destName = destName;
+        // Sanity guard: a >5 km "walk" means the GPS fix is far off-campus
+        // (e.g. desktop IP location) — drawing it zooms the map to a
+        // multi-day hike and the ETA reads absurd ("3245 min"). Keep the
+        // card's straight-line text and don't draw/fit in that case;
+        // tapping Directions still shows the full preview if wanted.
+        if (data.distance > 5000) return;
         drawRouteData(data, destLat, destLng, destName);
         previewRouteDrawn = true;
-        const eta = `${Math.ceil(data.duration / 60)} min • ${formatDist(data.distance)}`;
+        const eta = `${formatDurationSec(data.duration)} • ${formatDist(data.distance)}`;
         document.querySelectorAll('[data-routed-eta]').forEach(el => {
             el.innerHTML = `<strong>${eta}</strong>`;
         });
@@ -6867,7 +6891,7 @@
         const timeValEl = document.getElementById('liveNavTimeVal');
         const distRemEl = document.getElementById('liveNavDistRemaining');
         const destTitleEl = document.getElementById('liveNavDestTitle');
-        if (timeValEl) timeValEl.textContent = `${estMins} min`;
+        if (timeValEl) timeValEl.textContent = formatDuration(estMins);
         if (distRemEl) distRemEl.textContent = formatDist(navState.totalDist);
         if (destTitleEl) destTitleEl.textContent = destName || 'Destination';
 
@@ -6930,7 +6954,7 @@
         const timeValEl = document.getElementById('liveNavTimeVal');
         const distRemEl = document.getElementById('liveNavDistRemaining');
         const destTitleEl = document.getElementById('liveNavDestTitle');
-        if (timeValEl) timeValEl.textContent = `${remainingMins} min`;
+        if (timeValEl) timeValEl.textContent = formatDuration(remainingMins);
         if (distRemEl) distRemEl.textContent = formatDist(remainingDist);
         if (destTitleEl) destTitleEl.textContent = navState.destName || 'Destination';
 
