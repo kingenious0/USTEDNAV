@@ -539,6 +539,27 @@
             height: 18px;
             fill: currentColor;
         }
+        /* Product Hunt launch badge (hero) */
+        .ph-badge-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: 16px;
+        }
+        .ph-badge-wrap a {
+            display: inline-flex;
+            line-height: 0;
+        }
+        .ph-badge-wrap img {
+            width: 250px;
+            height: 54px;
+            max-width: 100%;
+        }
+        .ph-badge-wrap a:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 3px;
+            border-radius: 6px;
+        }
+
         /* Subtle single-line trust caption below primary launch action */
         .trust-caption {
             font-size: 12.5px;
@@ -1168,6 +1189,11 @@
                 Launch campus map
             </a>
             <p class="trust-caption">Trusted by 11,000+ USTED students &middot; 103K+ routes &amp; searches since Oct 2026</p>
+
+            <!-- Product Hunt launch badge -->
+            <div class="ph-badge-wrap">
+                <a href="https://www.producthunt.com/products/usted-nav?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-usted-nav" target="_blank" rel="noopener noreferrer"><img alt="USTED NAV - Offline campus maps with indoor room-to-room walking routes | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1367947&amp;theme=dark&amp;t=1797563255989"></a>
+            </div>
         </section>
 
         <!-- Stats strip -->
